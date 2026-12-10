@@ -59,7 +59,7 @@ function draw() {
     <div class="grid">${shown.map(({ fav, res }) => cardHTML(res, {
       extraTags: fav.tags || [],
       showTags: true,
-      actions: `<button class="btn btn-sm btn-secondary" data-edit="${esc(res.id)}" aria-label="編輯 ${esc(res.name)} 的標籤">${icon("tag", "icon-sm")}標籤${fav.tags?.length ? ` ${fav.tags.length}` : ""}</button>`,
+      actions: `<button class="btn btn-sm btn-secondary" data-edit="${esc(res.id)}" aria-label="編輯 ${esc(res.name)} 的標籤">${icon("tag", "icon-sm")}編輯標籤${fav.tags?.length ? `（${fav.tags.length}）` : ""}</button>`,
     })).join("")}</div>`;
   box.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => editTags(b.dataset.edit, tags)));
 }

@@ -97,12 +97,12 @@ function rowHTML(res) {
         <span class="mine-main">
           <strong>${esc(res.name)}</strong>
           <span class="mine-desc">${esc(res.desc || "")}</span>
-          <span class="mine-tagrow"><span class="tag">${esc(cat.name)}</span>${(res.tags || []).slice(0, 3).map((t) => `<span class="tag"># ${esc(t)}</span>`).join("")}</span>
+          <span class="mine-tagrow">${res.category && res.category !== "other" ? `<span class="tag">${esc(cat.name)}</span>` : ""}${(res.tags || []).slice(0, 3).map((t) => `<span class="tag"># ${esc(t)}</span>`).join("")}</span>
         </span>
         <span class="mine-status"><span class="tag ${st.cls}">${st.label}</span>${st.note ? `<small>${esc(st.note)}</small>` : ""}</span>
         ${icon("right", "icon-sm")}
       </button>
-      ${st.sub?.status === "rejected" && st.sub.rejectReason ? `<p class="mine-reject">退回原因：${esc(st.sub.rejectReason)}</p>` : ""}
+      ${st.sub?.status === "rejected" && st.sub.rejectReason ? `<p class="mine-reject"><span>退回原因：${esc(st.sub.rejectReason)}</span><button class="btn-link" data-open="${esc(res.id)}">修改後重新送審</button></p>` : ""}
     </li>`;
 }
 
@@ -120,12 +120,12 @@ function openEditor(existing = null) {
       <label for="aiInput">貼上網址或提示詞</label>
       <div class="ai-row">
         <div class="input-icon">${icon("link", "icon-sm")}<textarea id="aiInput" class="textarea" rows="1" maxlength="${LIMITS.input}" placeholder="https://… 或一段你常用的提示詞"></textarea></div>
-        <button type="button" class="btn btn-dark" id="aiBtn" data-busy-label="整理中…">${icon("spark", "icon-sm")}AI 幫我整理</button>
+        <button type="button" class="btn btn-outline" id="aiBtn" data-busy-label="整理中…">${icon("spark", "icon-sm")}AI 幫我整理</button>
       </div>
     </div>
     <div id="aiNote"></div>
     <div class="field">
-      <label for="fName">名稱 <span class="ai-badge" data-ai="name" hidden>${icon("spark", "icon-xs")}AI 建議</span></label>
+      <label for="fName"><span>名稱 <small class="req">必填</small></span><span class="ai-badge" data-ai="name" hidden>${icon("spark", "icon-xs")}AI 建議</span></label>
       <input id="fName" class="input" maxlength="${LIMITS.name}" value="${esc(res.name)}" required>
       <p class="field-error" id="errName" hidden></p>
     </div>
@@ -157,10 +157,10 @@ function openEditor(existing = null) {
       <div id="tagBox"></div>
     </div>
     ${canSubmit
-      ? `<label class="checkbox"><input type="checkbox" id="fSubmit"><span><strong>儲存後推薦到官方資源庫</strong><br>管理者審核通過後，所有人都看得到。${st.sub?.status === "rejected" ? "上次被退回，修改後可以再送一次。" : ""}</span></label>`
+      ? (st.sub?.status === "rejected" ? `<div class="notice notice-danger">${icon("alert", "icon-sm")}<div>上次被退回：${esc(st.sub.rejectReason || "")}<br>修改後勾選下方「推薦到官方資源庫」就能再送一次。</div></div>` : "")
       : `<div class="notice ${st.sub.status === "approved" ? "notice-info" : "notice-warning"}">${icon(st.sub.status === "approved" ? "check" : "inbox", "icon-sm")}<div>${st.sub.status === "approved" ? "這個資源已經加入官方資源庫。這裡的修改只會改你的私人版本。" : "已送出審核，等管理者處理中。"}</div></div>`}
     ${isNew ? "" : `<button type="button" class="btn-link btn-link-danger" id="delBtn">${icon("trash", "icon-sm")}刪除這個資源</button>`}`;
-  foot.innerHTML = `<button class="btn btn-secondary" data-cancel>取消</button><button class="btn btn-primary" data-save data-busy-label="儲存中…">儲存</button>`;
+  foot.innerHTML = `${canSubmit ? `<label class="checkbox foot-check"><input type="checkbox" id="fSubmit"><span>推薦到官方資源庫<small>管理者核准後所有人都看得到</small></span></label>` : ""}<button class="btn btn-secondary" data-cancel>取消</button><button class="btn btn-primary" data-save data-busy-label="儲存中…">儲存</button>`;
 
   const f = {
     name: $("#fName", body), desc: $("#fDesc", body), type: $("#fType", body), category: $("#fCat", body),
@@ -255,7 +255,7 @@ function openEditor(existing = null) {
       url: url ? safeUrl(url) : "",
       template: v.type === "skill" ? v.template.slice(0, LIMITS.template) : "",
     };
-    const submit = $("#fSubmit", body)?.checked;
+    const submit = $("#fSubmit", foot)?.checked;
     try {
       const saved = await api().mine.save(data);
       existing = existing || saved; // 送審失敗後重按儲存，改為更新同一筆，不會重複新增

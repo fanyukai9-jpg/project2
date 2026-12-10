@@ -128,7 +128,7 @@ function drawFeatures() {
     <article class="feature ${i === 1 ? "dark" : ""}">
       <h2>${esc(r.name)}</h2>
       <p>${esc(r.tagline || r.desc)}</p>
-      <div class="feature-ctas"><a class="btn btn-primary" href="#/r/${encodeURIComponent(r.id)}">了解更多</a><button class="btn-link" data-fav="${esc(r.id)}" data-label aria-pressed="${state.favorites.has(r.id)}" aria-label="${state.favorites.has(r.id) ? "取消收藏" : "收藏"} ${esc(r.name)}"><span>${state.favorites.has(r.id) ? "已收藏" : "收藏"}</span>${icon("right", "icon-sm")}</button></div>
+      <div class="feature-ctas"><a class="btn btn-primary" href="#/r/${encodeURIComponent(r.id)}">了解更多</a><button class="btn btn-outline fav-pill" data-fav="${esc(r.id)}" data-label aria-pressed="${state.favorites.has(r.id)}" aria-label="${state.favorites.has(r.id) ? "取消收藏" : "收藏"} ${esc(r.name)}">${icon("star", "icon-sm")}<span>${state.favorites.has(r.id) ? "已收藏" : "收藏"}</span></button></div>
       <div class="feature-shot" aria-hidden="true">
         <div class="shot-row">${monoHTML(r, "xs")}<div><b>${esc(r.name)}</b><small>${esc(r.tags?.join(" · ") || "")}</small></div></div>
         ${(r.steps || []).slice(0, 4).map((s, n) => `<div class="shot-row"><span class="shot-num">${n + 1}</span><div>${esc(s)}</div></div>`).join("")}

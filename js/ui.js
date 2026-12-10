@@ -130,8 +130,13 @@ export function openSheet({ title, onClose }) {
   document.body.append(overlay, sheet);
   document.body.style.overflow = "hidden";
   let release;
-  const close = () => { release(); overlay.remove(); sheet.remove(); document.body.style.overflow = ""; onClose?.(); };
+  const close = () => {
+    if (!sheet.isConnected) return;
+    window.removeEventListener("hashchange", close);
+    release(); overlay.remove(); sheet.remove(); document.body.style.overflow = ""; onClose?.();
+  };
   release = trapFocus(sheet, close);
+  window.addEventListener("hashchange", close, { once: true });
   overlay.onclick = close;
   sheet.querySelector("[data-close]").onclick = close;
   return { sheet, body: $(".sheet-body", sheet), foot: $(".sheet-foot", sheet), close };

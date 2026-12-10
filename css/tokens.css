@@ -17,11 +17,11 @@
   --color-accent-hover: #0077ed;
   --color-accent-text: #0066cc;
   --color-accent-soft: #e8f2fd;
-  --color-focus: rgba(0, 113, 227, 0.35);
+  --color-focus: #0071e3; /* 焦點外框要和背景有 3:1 以上對比 */
   --ring-focus: 0 0 0 4px rgba(0, 113, 227, 0.15);
-  --color-success: #1d8a4e;
+  --color-success: #17703f;
   --color-success-soft: #e6f4ec;
-  --color-warning: #b4590a;
+  --color-warning: #9a4c08;
   --color-warning-soft: #fdf0e3;
   --color-danger: #d70015;
   --color-danger-soft: #fdeaea;

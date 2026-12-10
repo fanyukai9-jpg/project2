@@ -38,6 +38,7 @@ function draw() {
   box.querySelectorAll("[data-done]").forEach((cb) => (cb.onchange = () => toggleStep(cb)));
   box.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => { location.hash = `#/ai?plan=${encodeURIComponent(b.dataset.edit)}`; }));
   box.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => copyPlan(b.dataset.copy)));
+  box.querySelectorAll("[data-copy-tpl]").forEach((b) => (b.onclick = () => copyText(stepResource({ resourceId: b.dataset.copyTpl }).template || "", "已複製範本")));
   box.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => removePlan(b.dataset.del)));
 }
 
@@ -67,7 +68,8 @@ function planHTML(p) {
           <label for="d-${esc(p.id)}-${i}" class="sr-only">完成第 ${i + 1} 步</label>
           <div>
             <div class="plan-step-title">${monoHTML(res, "xs")}${res.removed ? `<span>${esc(res.name)}</span>` : `<a href="#/r/${encodeURIComponent(res.id)}">${esc(res.name)}</a>`}</div>
-            ${s.action ? `<p>${esc(s.action)}</p>` : ""}
+            <p>${s.action ? esc(s.action) : `<span class="muted">（還沒寫這一步要做什麼）</span>`}</p>
+            ${res.template ? `<button class="btn-link step-copy" data-copy-tpl="${esc(res.id)}">${icon("copy", "icon-sm")}複製範本</button>` : ""}
           </div>
         </li>`;
       }).join("")}</ol>

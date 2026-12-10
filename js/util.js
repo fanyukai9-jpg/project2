@@ -105,7 +105,9 @@ export function errorMessage(err) {
     "auth/unauthorized-domain": "這個網址還沒加入 Firebase 的已授權網域。",
     "auth/network-request-failed": "網路連線失敗，請稍後再試。",
   };
-  return map[code] || map[code.replace("firestore/", "")] || err?.message || "發生錯誤，請稍後再試。";
+  const own = /[\u4e00-\u9fff]/.test(err?.message || "") ? err.message : ""; // 自己寫的中文錯誤才直接顯示
+  if (!map[code] && !own) console.error(err);
+  return map[code] || map[code.replace("firestore/", "")] || own || "發生錯誤，請稍後再試。";
 }
 
 export function debounce(fn, ms = 200) {

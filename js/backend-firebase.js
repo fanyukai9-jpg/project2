@@ -192,7 +192,7 @@ export const backend = {
     async recommend(need, catalog) {
       requireUser();
       const data = await generateJSON(recommendPrompt(need, catalog), recommendSchema);
-      return validateRecommend(data, catalog);
+      return validateRecommend(data, catalog, need);
     },
     async organize(input) {
       requireUser();

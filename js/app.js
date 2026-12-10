@@ -34,7 +34,7 @@ function renderShell(active) {
   $("#brand").innerHTML = `${LOGO}<span>AI 資源庫</span>`;
   const links = [...NAV, ...(state.user?.isAdmin ? [{ id: "admin", href: "#/admin", label: "管理後台", icon: "shield" }] : [])];
   $("#navLinks").innerHTML = links.map((n) => `<a href="${n.href}" ${n.id === active ? 'aria-current="page"' : ""}>${n.label}</a>`).join("");
-  $("#tabbar").innerHTML = NAV.filter((n) => n.id !== "mine").map((n) => `<a href="${n.href}" ${n.id === active ? 'aria-current="page"' : ""}>${icon(n.icon)}<span>${n.short || n.label}</span></a>`).join("");
+  $("#tabbar").innerHTML = NAV.map((n) => `<a href="${n.href}" ${n.id === active ? 'aria-current="page"' : ""}>${icon(n.icon)}<span>${n.short || n.label}</span></a>`).join("");
   renderUser();
 }
 

@@ -95,12 +95,13 @@ function drawList() {
         meta: `${TYPES[x.resource?.type] || ""} · ${categoryById(x.resource?.category).name} · ${esc(x.ownerName || "使用者")}`,
         when: s === "pending" ? relTime(x.createdAt) : "",
         badge: s === "done" ? (x.status === "approved" ? `<span class="tag tag-success">已核准</span>` : `<span class="tag tag-danger">已退回</span>`) : "",
-      })).join("")}</ul>` : `<p class="admin-empty">${s === "pending" ? "目前沒有待審核的資源。" : "還沒有處理過的紀錄。"}</p>`}`;
+      })).join("")}</ul>` : `<div class="admin-empty"><p>${s === "pending" ? "目前沒有待審核的資源。" : "還沒有處理過的紀錄。"}</p>${s === "pending" ? `<button class="btn btn-secondary btn-sm admin-empty-go" data-goto="done">查看已處理</button>` : ""}</div>`}`;
   }
   // 事件委派：清單內容重畫後不必重新綁定
   box.onclick = (e) => {
     const type = e.target.closest("[data-type]");
     if (type) { view.type = type.dataset.type; drawList(); return; }
+    if (e.target.closest("[data-goto]")) { view.section = "done"; draw(); return; }
     if (e.target.closest("#seedBtn")) { withBusy(e.target.closest("#seedBtn"), importSeed); return; }
     const pick = e.target.closest("[data-pick]");
     if (!pick) return;
@@ -142,7 +143,12 @@ function drawDetail() {
   const box = $("#adminDetail");
   const s = view.section;
   if (s === "admins") { box.innerHTML = adminsHTML(); $("#copyUid", box).onclick = copyUid; return; }
-  if (!view.selected) { box.innerHTML = `<div class="admin-placeholder">${icon("inbox", "icon-lg")}<p>從左邊選一個項目查看內容。</p></div>`; return; }
+  if (!view.selected) {
+    const empty = s === "pending" && !pending().length;
+    box.innerHTML = `<div class="admin-placeholder">${icon(empty ? "check" : "inbox", "icon-lg")}<p>${empty ? "審核都處理完了。" : "從清單選一個項目查看內容。"}</p>${empty ? `<button class="btn btn-secondary" data-goto="done">查看已處理</button>` : ""}</div>`;
+    box.querySelector("[data-goto]")?.addEventListener("click", () => { view.section = "done"; draw(); });
+    return;
+  }
 
   if (s === "resources") {
     const r = state.resources.find((x) => x.id === view.selected);

@@ -1,7 +1,7 @@
 /* F3 AI 任務推薦：描述任務 → Gemini 挑工具排步驟 → 使用者修改 → 採用存到「我的清單」
  * 網址：#/ai?need=任務文字（從首頁帶入，會自動產生）、#/ai?plan=清單ID（編輯已存的清單） */
 import { icon } from "../icons.js";
-import { esc, $, toast, withBusy, errorMessage, monoHTML, fmtDate, matchesQuery } from "../util.js";
+import { esc, $, toast, withBusy, errorMessage, monoHTML, fmtDate, matchesQuery, copyText } from "../util.js";
 import { categoryById } from "../catalog.js";
 import { state, api, loadResources, findResource, stepResource, subscribe } from "../store.js";
 import { requireLogin, openSheet, openDialog, errorHTML, showLoadError } from "../ui.js";
@@ -35,7 +35,7 @@ export async function render(main, { query } = {}) {
         <label for="need" class="sr-only">描述你的任務</label>
         <textarea id="need" maxlength="${MAX_NEED}" rows="3" placeholder="例如：下週五要交 3000 字的通識報告，還要上台簡報 10 分鐘。英文文獻我讀得很慢。">${esc(view.need)}</textarea>
         <div class="composer-foot">
-          <span class="composer-count" id="needCount" aria-live="polite"></span>
+          <span class="composer-count" id="needCount"></span>
           <button class="btn btn-primary" id="genBtn" type="submit" data-busy-label="Gemini 思考中…">${icon("spark", "icon-sm")}<span id="genLabel">產生推薦</span></button>
         </div>
       </form>
@@ -80,7 +80,8 @@ function syncComposer() {
   const count = $("#needCount");
   if (!count) return;
   count.textContent = `${view.need.length} / ${MAX_NEED} 字`;
-  $("#genLabel").textContent = view.draft ? "重新產生推薦" : "產生推薦";
+  const label = $("#genLabel");
+  if (label) label.textContent = view.draft ? "重新產生推薦" : "產生推薦";
 }
 
 /* ---------- 產生推薦 ---------- */
@@ -193,6 +194,7 @@ function stepHTML(s, i, all) {
         ${s.reason ? `<p class="step-reason">${esc(s.reason)}</p>` : ""}
         <label class="sr-only" for="act${i}">第 ${i + 1} 步要做的事</label>
         <textarea class="textarea step-action" id="act${i}" data-action maxlength="300" rows="2" placeholder="這一步你要做什麼？">${esc(s.action)}</textarea>
+        ${res.template ? `<button type="button" class="btn-link step-copy" data-copy-tpl="${esc(res.id)}">${icon("copy", "icon-sm")}複製這個範本</button>` : ""}
       </div>
       <button class="icon-btn step-remove" data-remove aria-label="移除第 ${i + 1} 步：${esc(res.name)}">${icon("x", "icon-sm")}</button>
     </li>`;
@@ -225,7 +227,7 @@ function drawRecent() {
   box.innerHTML = `
     <h2>最近的清單</h2>
     <ul class="recent-list">${plans.map((p) => `
-      <li><button class="recent-item" data-open="${esc(p.id)}">${monoHTML({ id: p.id, name: p.title, type: "tool" }, "sm")}<span><strong>${esc(p.title)}</strong><small>${esc(fmtDate(p.createdAt))} · ${p.steps?.length || 0} 個步驟</small></span>${icon("right", "icon-sm")}</button></li>`).join("")}</ul>
+      <li><button class="recent-item" data-open="${esc(p.id)}">${monoHTML(p.steps?.[0] ? stepResource(p.steps[0], lookup) : { id: p.id, name: p.title, type: "tool" }, "sm")}<span><strong>${esc(p.title)}</strong><small>${esc(fmtDate(p.createdAt))} · ${p.steps?.length || 0} 個步驟</small></span>${icon("right", "icon-sm")}</button></li>`).join("")}</ul>
     <a class="btn-link" href="#/plans">查看全部清單 ${icon("right", "icon-sm")}</a>`;
   box.querySelectorAll("[data-open]").forEach((b) => (b.onclick = async () => {
     if (view.dirty && !(await confirmDiscard())) return;
@@ -268,6 +270,8 @@ function bind() {
     touch();
   });
   $("#steps").addEventListener("click", (e) => {
+    const copy = e.target.closest("[data-copy-tpl]");
+    if (copy) { copyText(lookup(copy.dataset.copyTpl)?.template || "", "已複製範本"); return; }
     const li = e.target.closest("[data-i]");
     if (!li) return;
     const i = Number(li.dataset.i);

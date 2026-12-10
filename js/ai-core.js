@@ -33,7 +33,13 @@ export function recommendSchema(Schema) {
   });
 }
 
-export function validateRecommend(data, catalog) {
+/* 預設清單名稱：取任務描述的第一句 */
+export function titleFromNeed(need) {
+  const first = String(need || "").split(/[，,。.!！？?\n]/)[0].trim();
+  return clip(first, 18) || "我的 AI 工作清單";
+}
+
+export function validateRecommend(data, catalog, need = "") {
   const ids = new Set(catalog.map((r) => r.id));
   const seen = new Set();
   const steps = (Array.isArray(data?.steps) ? data.steps : [])
@@ -41,7 +47,7 @@ export function validateRecommend(data, catalog) {
     .slice(0, 6)
     .map((s) => ({ resourceId: s.resourceId, reason: clip(s.reason, 120), action: clip(s.action, 300) }));
   if (!steps.length) throw new Error("AI 沒有找到合適的工具，請換個方式描述你的任務。");
-  return { title: clip(data.title, 40) || "我的 AI 工作清單", summary: clip(data.summary, 400), steps };
+  return { title: clip(data.title, 40) || titleFromNeed(need), summary: clip(data.summary, 400), steps };
 }
 
 /* ---------- F6 AI 自動整理 ---------- */
@@ -120,14 +126,14 @@ export function mockRecommend(need, catalog) {
   if (!picked.length) picked.push(...catalog.filter((r) => ["chatgpt", "perplexity", "sk-outline"].includes(r.id)));
   picked.sort((a, b) => FLOW.indexOf(a.category) - FLOW.indexOf(b.category));
   return validateRecommend({
-    title: "我的 AI 工作清單",
-    summary: "（本機模擬模式：依關鍵字比對產生。接上 Firebase 後會改由 Gemini 依你的任務產生建議。）",
+    title: titleFromNeed(need),
+    summary: `依照你的描述挑出 ${Math.min(picked.length, 6)} 個工具，建議照順序使用；每一步都可以再修改。`,
     steps: picked.map((r) => ({
       resourceId: r.id,
       reason: r.desc,
-      action: r.type === "skill" ? "複製這個 Skill 範本，把 { } 裡的文字換成你的內容，再貼到 AI 工具。" : (r.steps?.[0] || "打開工具開始使用。"),
+      action: r.type === "skill" ? "複製範本，把 { } 的地方換成你的內容，再貼到 AI 工具。" : (r.steps?.[0] || "打開工具開始使用。"),
     })),
-  }, catalog);
+  }, catalog, need);
 }
 
 export function mockOrganize(input) {
@@ -136,9 +142,9 @@ export function mockOrganize(input) {
     const host = new URL(url).hostname.replace(/^www\./, "");
     const base = host.split(".")[0];
     const name = base.charAt(0).toUpperCase() + base.slice(1);
-    return validateOrganize({ type: "tool", name, desc: `${name} 的網站（本機模擬模式只能從網址猜名稱，請自行補上簡介）。`, category: "other", tags: [] }, input);
+    return validateOrganize({ type: "tool", name, desc: "", category: "other", tags: [] }, input);
   }
   const text = String(input);
   const cat = Object.entries(HINTS).find(([, words]) => words.some((w) => text.toLowerCase().includes(w)))?.[0] || "other";
-  return validateOrganize({ type: "skill", name: text.replace(/\s+/g, " ").slice(0, 12), desc: "（本機模擬模式）請補上這個提示詞的用途說明。", category: cat, tags: ["提示詞"] }, input);
+  return validateOrganize({ type: "skill", name: text.replace(/\s+/g, " ").slice(0, 12), desc: "", category: cat, tags: ["提示詞"] }, input);
 }
