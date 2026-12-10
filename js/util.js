@@ -53,7 +53,17 @@ export function monoHTML(res, size = "") {
   const name = String(res.name || "?").replace(/^(Google|GitHub|Microsoft)\s+/i, "");
   const letter = [...name.trim()][0] || "?";
   const n = [...String(res.id || res.name)].reduce((a, c) => a + c.charCodeAt(0), 0) % GRADS;
-  return `<span class="${cls} g${n}" aria-hidden="true">${esc(letter.toUpperCase())}</span>`;
+  const logo = logoUrl(res.url);
+  return `<span class="${cls} g${n}" aria-hidden="true">${esc(letter.toUpperCase())}${logo ? `<img class="logo" src="${esc(logo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-logo>` : ""}</span>`;
+}
+
+/* 官方圖示：由 Google 圖示服務依網域取得（只送出網域名稱）。
+   載入失敗或只拿到預設小圖時，app.js 會移除圖片，退回字母方塊。 */
+export function logoUrl(url) {
+  const safe = safeUrl(url);
+  if (!safe) return "";
+  const host = new URL(safe).hostname;
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;
 }
 
 export function kindHTML(res) {

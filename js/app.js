@@ -3,6 +3,8 @@ import { icon, LOGO } from "./icons.js";
 import { esc, $, toast, errorMessage } from "./util.js";
 import { state, initBackend, api, loadFavorites, notify } from "./store.js";
 import { toggleFavorite, requireLogin } from "./ui.js";
+import { initTheme, themeButtonHTML, bindThemeButton } from "./theme.js";
+import { watchReveals, pageIn } from "./motion.js";
 
 const ROUTES = [
   { path: /^\/$/, view: "explore", nav: "explore" },
@@ -40,17 +42,18 @@ function renderShell(active) {
 
 function renderUser() {
   const box = $("#navRight");
-  if (!state.authReady) { box.innerHTML = ""; return; }
+  if (!state.authReady) { box.innerHTML = themeButtonHTML(); bindThemeButton(renderUser); return; }
   const u = state.user;
   if (!u) {
-    box.innerHTML = `<button class="btn btn-sm btn-secondary" id="loginBtn">${state.backend.mode === "mock" ? "登入（示範）" : "用 Google 登入"}</button>`;
+    box.innerHTML = `${themeButtonHTML()}<button class="btn btn-sm btn-secondary" id="loginBtn">${state.backend.mode === "mock" ? "登入（示範）" : "用 Google 登入"}</button>`;
+    bindThemeButton(renderUser);
     $("#loginBtn").onclick = async () => {
       try { await api().auth.signIn(); } catch (e) { toast(errorMessage(e), { error: true }); }
     };
     return;
   }
   const initial = esc([...(u.name || "?")][0]);
-  box.innerHTML = `
+  box.innerHTML = `${themeButtonHTML()}
     <div class="user-menu">
       <button id="userBtn" aria-haspopup="menu" aria-expanded="false" aria-label="帳號選單：${esc(u.name)}">
         ${u.photo ? `<img class="avatar" src="${esc(u.photo)}" alt="" referrerpolicy="no-referrer">` : `<span class="avatar">${initial}</span>`}
@@ -63,6 +66,7 @@ function renderUser() {
         <button role="menuitem" id="logoutBtn">${icon("logout", "icon-sm")}登出</button>
       </div>
     </div>`;
+  bindThemeButton(renderUser);
   const btn = $("#userBtn"), menu = $("#userMenu");
   const setOpen = (open) => { menu.hidden = !open; btn.setAttribute("aria-expanded", String(open)); if (open) menu.querySelector("a,button")?.focus(); };
   btn.onclick = (e) => { e.stopPropagation(); setOpen(menu.hidden); };
@@ -99,6 +103,7 @@ async function route() {
     const result = await mod.render(main, { params: m.slice(1), query });
     if (id !== renderId) { result?.(); return; }
     cleanup = typeof result === "function" ? result : null;
+    pageIn(main);
     const h1 = main.querySelector("h1");
     document.title = h1 ? `${h1.textContent.replace(/\s+/g, " ").trim()} · AI 資源庫` : "AI 工具與 Skill 資源庫";
   } catch (e) {
@@ -117,6 +122,8 @@ function loginGate() {
 }
 
 async function start() {
+  initTheme(renderUser);
+  watchReveals($("#main"));
   try {
     await initBackend();
   } catch (e) {
@@ -141,6 +148,14 @@ async function start() {
     if (menu && !menu.hidden && !e.target.closest(".user-menu")) { menu.hidden = true; $("#userBtn")?.setAttribute("aria-expanded", "false"); }
   });
   window.addEventListener("hashchange", route);
+  // 官方圖示：載入成功才顯示；失敗或只拿到預設的 16px 小圖就退回字母方塊
+  document.addEventListener("load", (e) => {
+    const img = e.target;
+    if (!img.matches?.("img[data-logo]")) return;
+    if (img.naturalWidth && img.naturalWidth < 32) img.remove();
+    else img.parentElement?.classList.add("has-logo");
+  }, true);
+  document.addEventListener("error", (e) => { if (e.target.matches?.("img[data-logo]")) e.target.remove(); }, true);
 
   api().auth.onChange(async (user) => {
     const changed = !state.authReady || state.user?.uid !== user?.uid || state.user?.isAdmin !== user?.isAdmin;

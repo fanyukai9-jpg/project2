@@ -143,7 +143,7 @@ export function openSheet({ title, onClose }) {
 }
 
 export function emptyHTML({ iconName = "inbox", title, text, action = "" }) {
-  return `<div class="empty"><div class="empty-icon">${icon(iconName, "icon-lg")}</div><h3>${esc(title)}</h3><p>${esc(text)}</p>${action}</div>`;
+  return `<div class="empty"><div class="empty-icon">${icon(iconName, "icon-lg")}</div><h2 class="empty-title">${esc(title)}</h2><p>${esc(text)}</p>${action}</div>`;
 }
 
 export function skeletonGrid(n = 8) {
