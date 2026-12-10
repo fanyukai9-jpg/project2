@@ -54,10 +54,9 @@
   --color-banner-line: #f3dfc1;
 
   /* 字型 */
-  /* 內文：英文 Inter，中文用系統字（蘋方／微軟正黑），不必下載中文字型 */
-  --font-text: "Inter", -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", "Noto Sans CJK TC", sans-serif;
-  /* 大標題：英文 Inter，中文思源宋體 */
-  --font-display: "Inter", "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+  /* 全站用系統字：Mac／iPhone 是 SF＋蘋方，Windows 是 Segoe＋微軟正黑，不必下載字型 */
+  --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Segoe UI", "Microsoft JhengHei", "Noto Sans CJK TC", "Helvetica Neue", sans-serif;
+  --font-display: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang TC", "Segoe UI", "Microsoft JhengHei", "Noto Sans CJK TC", "Helvetica Neue", sans-serif;
 
   /* 字級 */
   --text-xs: 12px;
@@ -72,7 +71,7 @@
   --text-hero: clamp(44px, 7vw, 80px);
   --leading-tight: 1.08;
   --leading-normal: 1.55;
-  --tracking-display: -0.015em; /* 宋體字距不宜太緊 */
+  --tracking-display: -0.02em;
 
   /* 間距（4px 為基準） */
   --space-1: 4px;
