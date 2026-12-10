@@ -136,6 +136,7 @@ main { flex: 1; }
 .card .kind.skill { color: var(--color-muted); }
 /* Skill 卡片：左上角透出分類色柔光 */
 .card p { font-size: var(--text-sm); line-height: 1.55; color: var(--color-ink-2); flex: 1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
 .card .tags { display: flex; flex-wrap: nowrap; gap: 6px; overflow: hidden; mask-image: linear-gradient(90deg, #000 85%, transparent); }
 .fav-btn { position: absolute; z-index: 2; top: 14px; right: 12px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--color-star-idle); transition: color var(--duration-fast), background var(--duration-fast), transform var(--duration-fast); }
 .fav-btn:hover { background: var(--color-bg-alt); color: var(--color-star); }
@@ -210,7 +211,7 @@ main { flex: 1; }
   .tabbar a:hover { text-decoration: none; }
   .tabbar a .icon { width: 24px; height: 24px; }
   .tabbar a[aria-current="page"] { color: var(--color-accent-text); }
-  body { padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom)); }
+  .footer { padding-bottom: calc(var(--space-8) + var(--tabbar-height) + env(safe-area-inset-bottom)); }
   .toast-region { bottom: calc(var(--tabbar-height) + var(--space-4)); }
   .page-head h1, .section-title { font-size: var(--text-3xl); }
   .section-title span { display: block; }
