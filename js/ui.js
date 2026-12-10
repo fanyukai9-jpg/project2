@@ -4,9 +4,9 @@ import { esc, monoHTML, kindHTML, toast, errorMessage, $ } from "./util.js";
 import { categoryById } from "./catalog.js";
 import { state, api, notify, loadFavorites } from "./store.js";
 
-export function cardHTML(res, { showFav = true, extraTags = [] } = {}) {
+export function cardHTML(res, { showFav = true, extraTags = [], actions = "" } = {}) {
   const fav = state.favorites.has(res.id);
-  const tags = [categoryById(res.category).name, ...extraTags.map((t) => "#" + t), ...(res.tags || []).slice(0, 2)];
+  const tags = [...extraTags.map((t) => ["# " + t, "tag tag-accent"]), [categoryById(res.category).name, "tag"], ...(res.tags || []).slice(0, 2).map((t) => [t, "tag"])];
   return `
     <article class="card">
       ${showFav ? favButton(res, fav) : ""}
@@ -16,7 +16,8 @@ export function cardHTML(res, { showFav = true, extraTags = [] } = {}) {
         ${kindHTML(res)}
       </div>
       <p>${esc(res.desc)}</p>
-      <div class="tags">${tags.slice(0, 3).map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+      <div class="tags">${tags.slice(0, Math.max(3, extraTags.length + 1)).map(([t, cls]) => `<span class="${cls}">${esc(t)}</span>`).join("")}</div>
+      ${actions ? `<div class="card-actions">${actions}</div>` : ""}
     </article>`;
 }
 
