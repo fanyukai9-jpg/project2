@@ -198,3 +198,41 @@
   .plan-foot .btn-lg { width: 100%; }
   .plan-foot { flex-direction: column-reverse; align-items: stretch; }
 }
+
+/* ---------- 我的資源 ---------- */
+.mine-tools { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-5); flex-wrap: wrap; }
+.mine-tags { display: flex; gap: var(--space-2); flex: 1; justify-content: flex-end; flex-wrap: wrap; }
+.mine-tags .chip { min-height: 32px; font-size: 13px; }
+.mine-list { background: var(--color-surface); border: 1px solid var(--color-line-2); border-radius: var(--radius-xl); overflow: hidden; margin-bottom: var(--space-24); }
+.mine-row + .mine-row { border-top: 1px solid var(--color-line-2); }
+.mine-open { width: 100%; display: flex; align-items: center; gap: var(--space-5); padding: var(--space-5) var(--space-6); text-align: left; color: var(--color-ink); transition: background var(--duration-fast); }
+.mine-open:hover { background: var(--color-bg-alt); }
+.mine-open > .icon { color: var(--color-faint); flex: none; }
+.mine-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.mine-main strong { font: 600 var(--text-lg) var(--font-display); letter-spacing: -0.015em; }
+.mine-desc { font-size: 14px; color: var(--color-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mine-tagrow { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.mine-status { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.mine-status small { font-size: 12px; color: var(--color-muted); }
+.mine-reject { margin: 0 var(--space-6) var(--space-5) calc(var(--space-6) + 40px + var(--space-5)); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--color-danger-soft); color: var(--color-danger); font-size: 14px; }
+.ai-row { display: flex; gap: var(--space-3); align-items: flex-start; }
+.input-icon { position: relative; flex: 1; min-width: 0; }
+.input-icon > .icon { position: absolute; left: 14px; top: 16px; color: var(--color-muted); pointer-events: none; }
+.input-icon .textarea { padding-left: 40px; min-height: 48px; resize: vertical; }
+.ai-row .btn { min-height: 48px; flex: none; }
+.ai-note { align-items: center; }
+.ai-note > div { flex: 1; }
+.ai-note .btn-link { font-size: 14px; min-height: 0; }
+@media (max-width: 600px) {
+  .mine-tools .segmented { width: 100%; display: flex; }
+  .mine-tools .segmented button { flex: 1; white-space: nowrap; }
+  .mine-tools #addBtn { width: 100%; order: 3; }
+  .mine-tags { order: 2; width: 100%; flex: none; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .mine-open { padding: var(--space-4); gap: var(--space-3); align-items: flex-start; flex-wrap: wrap; }
+  .mine-open > .icon { display: none; }
+  .mine-main { flex-basis: calc(100% - 52px); }
+  .mine-status { flex-direction: row; align-items: center; margin-left: 52px; }
+  .mine-reject { margin: 0 var(--space-4) var(--space-4); }
+  .ai-row { flex-direction: column; align-items: stretch; }
+  .field-row { grid-template-columns: 1fr; }
+}

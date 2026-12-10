@@ -1,6 +1,6 @@
 /* 共用畫面元件：資源卡片、登入提示、側邊面板、確認對話框、收藏 */
 import { icon } from "./icons.js";
-import { esc, monoHTML, kindHTML, toast, errorMessage, $ } from "./util.js";
+import { esc, monoHTML, kindHTML, toast, errorMessage, normalizeTags, $ } from "./util.js";
 import { categoryById } from "./catalog.js";
 import { state, api, notify, loadFavorites } from "./store.js";
 
@@ -148,4 +148,47 @@ export function skeletonGrid(n = 8) {
 
 export function errorHTML(e, retry = true) {
   return `<div class="notice notice-danger" role="alert">${icon("alert", "icon-sm")}<div>${esc(errorMessage(e))}${retry ? ' <button class="btn-link" data-retry style="font-size:14px;min-height:0">重新載入</button>' : ""}</div></div>`;
+}
+
+/* 標籤輸入元件：Enter 或逗號新增、× 刪除、點常用標籤加入 */
+export function tagEditor(root, { id, initial = [], suggestions = [], max = 8, onChange } = {}) {
+  let tags = normalizeTags(initial).slice(0, max);
+  root.innerHTML = `
+    <div class="tag-input"><span data-chips></span><input id="${id}" maxlength="20" autocomplete="off"></div>
+    <p class="field-hint">最多 ${max} 個，每個 20 字以內，輸入後按 Enter。</p>
+    <div data-sug></div>`;
+  const input = root.querySelector("input");
+  const paint = () => {
+    root.querySelector("[data-chips]").innerHTML = tags.map((t, i) => `<span class="tag tag-accent">${esc(t)}<button type="button" data-del="${i}" aria-label="移除標籤 ${esc(t)}">${icon("x", "icon-xs")}</button></span>`).join("");
+    const sug = suggestions.filter((t) => !tags.includes(t)).slice(0, 12);
+    root.querySelector("[data-sug]").innerHTML = sug.length ? `<span class="field-label">常用標籤</span><div class="chip-row">${sug.map((t) => `<button type="button" class="chip" data-add="${esc(t)}">${icon("plus", "icon-sm")}${esc(t)}</button>`).join("")}</div>` : "";
+    input.disabled = tags.length >= max;
+    input.placeholder = input.disabled ? `已達 ${max} 個上限` : "新增標籤…";
+  };
+  const set = (next, notify = true) => { tags = normalizeTags(next).slice(0, max); paint(); if (notify) onChange?.(tags); };
+  const add = (raw) => {
+    const before = tags.length;
+    const next = normalizeTags([...tags, ...normalizeTags(raw)]).slice(0, max);
+    if (next.length === before && raw.trim()) toast(before >= max ? `最多 ${max} 個標籤` : "這個標籤已經有了", { error: true });
+    input.value = "";
+    set(next);
+    input.focus();
+  };
+  input.addEventListener("keydown", (e) => {
+    if ((e.key === "Enter" || e.key === ",") && !e.isComposing) { e.preventDefault(); if (input.value.trim()) add(input.value); }
+    if (e.key === "Backspace" && !input.value && tags.length) set(tags.slice(0, -1));
+  });
+  root.addEventListener("click", (e) => {
+    const del = e.target.closest("[data-del]");
+    if (del) { set(tags.filter((_, i) => i !== Number(del.dataset.del))); input.focus(); return; }
+    const sug = e.target.closest("[data-add]");
+    if (sug) { add(sug.dataset.add); return; }
+    if (e.target.classList.contains("tag-input")) input.focus();
+  });
+  paint();
+  return {
+    get: () => { if (input.value.trim()) add(input.value); return [...tags]; },
+    set: (next) => set(next, false),
+    input,
+  };
 }

@@ -1,8 +1,8 @@
 /* F4 我的收藏：依自訂標籤篩選、編輯標籤 */
 import { icon } from "../icons.js";
-import { esc, $, toast, withBusy, errorMessage, normalizeTags } from "../util.js";
+import { esc, $, toast, withBusy, errorMessage } from "../util.js";
 import { state, api, loadResources, loadFavorites, findResource, subscribe } from "../store.js";
-import { cardHTML, skeletonGrid, emptyHTML, errorHTML, openSheet } from "../ui.js";
+import { cardHTML, skeletonGrid, emptyHTML, errorHTML, openSheet, tagEditor } from "../ui.js";
 
 const MAX_TAGS = 8;
 const view = { tag: "all" };
@@ -75,49 +75,15 @@ function editTags(id, suggestions) {
   const res = findResource(id);
   const fav = state.favorites.get(id);
   if (!res || !fav) return;
-  let tags = [...(fav.tags || [])];
   const { body, foot, close } = openSheet({ title: `${res.name} 的標籤` });
-  body.innerHTML = `
-    <div class="field">
-      <label for="tagInput">標籤</label>
-      <div class="tag-input" id="tagBox">
-        <span id="tagChips"></span>
-        <input id="tagInput" maxlength="20" placeholder="輸入後按 Enter" autocomplete="off" autofocus>
-      </div>
-      <p class="field-hint">最多 ${MAX_TAGS} 個，每個 20 字以內。例如：期末報告、程式、英文。</p>
-    </div>
-    <div class="field" id="sugBox"></div>`;
+  body.innerHTML = `<div class="field"><label for="tagInput">標籤</label><div id="tagBox"></div></div>`;
+  const editor = tagEditor($("#tagBox", body), { id: "tagInput", initial: fav.tags || [], suggestions, max: MAX_TAGS });
+  editor.input.autofocus = true;
+  editor.input.focus();
   foot.innerHTML = `<button class="btn btn-secondary" data-cancel>取消</button><button class="btn btn-primary" data-save data-busy-label="儲存中…">儲存</button>`;
-
-  const input = $("#tagInput", body);
-  const paint = () => {
-    $("#tagChips", body).innerHTML = tags.map((t, i) => `<span class="tag tag-accent">${esc(t)}<button type="button" data-del="${i}" aria-label="移除標籤 ${esc(t)}">${icon("x", "icon-xs")}</button></span>`).join("");
-    const sug = suggestions.filter((t) => !tags.includes(t));
-    $("#sugBox", body).innerHTML = sug.length ? `<span class="field-label">常用標籤</span><div class="chip-row">${sug.map((t) => `<button type="button" class="chip" data-sug="${esc(t)}">${icon("plus", "icon-sm")}${esc(t)}</button>`).join("")}</div>` : "";
-    input.disabled = tags.length >= MAX_TAGS;
-    input.placeholder = input.disabled ? `已達 ${MAX_TAGS} 個上限` : "輸入後按 Enter";
-  };
-  const add = (raw) => {
-    const next = normalizeTags([...tags, ...normalizeTags(raw)]).slice(0, MAX_TAGS);
-    if (next.length === tags.length && raw.trim()) toast(tags.length >= MAX_TAGS ? `最多 ${MAX_TAGS} 個標籤` : "這個標籤已經有了", { error: true });
-    tags = next;
-    input.value = "";
-    paint();
-    input.focus();
-  };
-  input.onkeydown = (e) => {
-    if ((e.key === "Enter" || e.key === ",") && !e.isComposing) { e.preventDefault(); if (input.value.trim()) add(input.value); }
-    if (e.key === "Backspace" && !input.value && tags.length) { tags.pop(); paint(); }
-  };
-  body.onclick = (e) => {
-    const del = e.target.closest("[data-del]");
-    if (del) { tags.splice(Number(del.dataset.del), 1); paint(); input.focus(); return; }
-    const sug = e.target.closest("[data-sug]");
-    if (sug) add(sug.dataset.sug);
-  };
   foot.querySelector("[data-cancel]").onclick = close;
   foot.querySelector("[data-save]").onclick = (e) => withBusy(e.currentTarget, async () => {
-    if (input.value.trim()) add(input.value);
+    const tags = editor.get();
     try {
       await api().favorites.setTags(id, tags);
       state.favorites.set(id, { ...fav, tags });
@@ -128,5 +94,4 @@ function editTags(id, suggestions) {
       toast(errorMessage(err), { error: true });
     }
   });
-  paint();
 }

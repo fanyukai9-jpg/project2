@@ -224,16 +224,19 @@ main { flex: 1; }
 .chip-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .tag-input { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 48px; padding: 7px 10px; border: 1px solid var(--color-line); border-radius: var(--radius-sm); background: var(--color-surface); transition: border-color var(--duration-fast), box-shadow var(--duration-fast); }
 .tag-input:focus-within { border-color: var(--color-accent); box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.15); }
-.tag-input > span { display: contents; }
+.tag-input > [data-chips] { display: contents; }
 .tag-input .tag { height: 30px; font-size: 13px; padding-right: 4px; }
 .tag-input .tag button { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: inherit; }
 .tag-input .tag button:hover { background: rgba(0, 113, 227, 0.12); }
 .tag-input input { flex: 1; min-width: 120px; border: 0; outline: none; background: none; font-size: 15px; padding: 4px; }
 .tag-filter { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-5); }
-.tag-filter[hidden] { display: none; }
 @media (max-width: 600px) {
   .card .card-actions { grid-column: 2; margin-top: var(--space-2); }
   .fav-page .card .tags { display: flex; grid-column: 2; margin-top: var(--space-1); }
   .tag-filter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: calc(var(--space-5) * -1); margin-right: calc(var(--space-5) * -1); padding: 0 var(--space-5); }
 }
 .result-meta { font-size: 14px; color: var(--color-muted); margin-bottom: var(--space-3); }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.field-action { font-size: 13px; min-height: 0; font-weight: 500; }
+.btn-link-danger { color: var(--color-danger); font-size: 14px; align-self: flex-start; gap: 6px; }
+.mono-text { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 13px; }
