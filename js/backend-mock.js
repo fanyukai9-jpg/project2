@@ -1,5 +1,5 @@
-/* 本機模擬模式：沒有 Firebase 設定時使用，資料存在瀏覽器 localStorage。
- * 介面與 backend-firebase.js 完全相同，畫面程式不需要知道現在是哪一種。 */
+/* 本機模擬模式：沒有 Firebase 設定時使用，資料存在瀏覽器 localStorage
+ * 介面與 backend-firebase.js 完全相同，畫面程式不需要知道現在是哪一種 */
 import { SEED_RESOURCES } from "../data/seed.js";
 import { mockRecommend, mockOrganize } from "./ai-core.js";
 import { uid } from "./util.js";
@@ -27,7 +27,7 @@ let listeners = [];
 const currentUser = () => (db.signedIn ? { ...DEMO_USER } : null);
 const emit = () => listeners.forEach((cb) => cb(currentUser()));
 function requireUser() {
-  if (!db.signedIn) throw Object.assign(new Error("請先登入。"), { code: "permission-denied" });
+  if (!db.signedIn) throw Object.assign(new Error("請先登入"), { code: "permission-denied" });
 }
 
 export const backend = {

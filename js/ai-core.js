@@ -5,12 +5,12 @@ import { normalizeTags, safeUrl } from "./util.js";
 /* ---------- F3 AI 任務推薦 ---------- */
 export function recommendPrompt(need, catalog) {
   const list = catalog.map((r) => `- id: ${r.id} | ${r.type === "skill" ? "Skill範本" : "AI工具"} | ${r.name} | ${categoryById(r.category).name} | ${r.desc}`).join("\n");
-  return `你是協助台灣大學生使用 AI 工具的學習顧問。請只從下面的資源庫挑選 3～5 個最適合的項目（可混合 AI 工具與 Skill 範本），依實際執行順序排成步驟。
+  return `你是協助台灣大學生使用 AI 工具的學習顧問，請只從下面的資源庫挑選 3～5 個最適合的項目（可混合 AI 工具與 Skill 範本），依實際執行順序排成步驟
 規則：
-1. resourceId 必須是資源庫中存在的 id，不可自創工具。
-2. 全部使用繁體中文，語氣親切、具體。
-3. title 是 15 字以內的清單名稱；summary 用 2～3 句說明整體做法。
-4. reason 用一句話說明為什麼選它；action 用 1～2 句寫出學生在這一步實際要做什麼。
+1. resourceId 必須是資源庫中存在的 id，不可自創工具
+2. 全部使用繁體中文，語氣親切、具體，不要使用句號（。），句子之間用逗號
+3. title 是 15 字以內的清單名稱；summary 用 2～3 句說明整體做法
+4. reason 用一句話說明為什麼選它；action 用 1～2 句寫出學生在這一步實際要做什麼
 
 【資源庫】
 ${list}
@@ -46,19 +46,19 @@ export function validateRecommend(data, catalog, need = "") {
     .filter((s) => s && ids.has(s.resourceId) && !seen.has(s.resourceId) && seen.add(s.resourceId))
     .slice(0, 6)
     .map((s) => ({ resourceId: s.resourceId, reason: clip(s.reason, 120), action: clip(s.action, 300) }));
-  if (!steps.length) throw new Error("AI 沒有找到合適的工具，請換個方式描述你的任務。");
+  if (!steps.length) throw new Error("AI 沒有找到合適的工具，請換個方式描述你的任務");
   return { title: clip(data.title, 40) || titleFromNeed(need), summary: clip(data.summary, 400), steps };
 }
 
 /* ---------- F6 AI 自動整理 ---------- */
 export function organizePrompt(input) {
-  return `使用者想把一個 AI 工具或提示詞（Skill 範本）收進自己的資源庫。請根據下面的內容整理資料，全部使用繁體中文。
+  return `使用者想把一個 AI 工具或提示詞（Skill 範本）收進自己的資源庫，請根據下面的內容整理資料，全部使用繁體中文
 規則：
-1. type：如果內容是網址或工具名稱填 "tool"；如果是一段提示詞填 "skill"。
-2. name：工具的正式名稱；若是提示詞，取一個 12 字以內、說明用途的名稱。
-3. desc：40～60 字的簡介，說明它能幫大學生做什麼。不知道的功能不要編造。
-4. category：只能從這些 id 選一個：${CATEGORIES.map((c) => `${c.id}（${c.name}）`).join("、")}。
-5. tags：2～4 個簡短標籤。
+1. type：如果內容是網址或工具名稱填 "tool"；如果是一段提示詞填 "skill"
+2. name：工具的正式名稱；若是提示詞，取一個 12 字以內、說明用途的名稱
+3. desc：40～60 字的簡介，說明它能幫大學生做什麼，不知道的功能不要編造，不要使用句號（。）
+4. category：只能從這些 id 選一個：${CATEGORIES.map((c) => `${c.id}（${c.name}）`).join("、")}
+5. tags：2～4 個簡短標籤
 
 【內容】
 ${input}`;
@@ -89,8 +89,9 @@ export function validateOrganize(data, input) {
   };
 }
 
+/* AI 回覆統一整理：去掉頭尾空白、拿掉句號（全站不出現句號），再限制長度 */
 function clip(text, max) {
-  return String(text ?? "").trim().slice(0, max);
+  return String(text ?? "").trim().replace(/。(?=$|[」』）\s])/g, "").replace(/。/g, "，").slice(0, max);
 }
 
 /* ---------- 模擬模式：關鍵字比對（沒有 Firebase 時使用） ---------- */
@@ -127,11 +128,11 @@ export function mockRecommend(need, catalog) {
   picked.sort((a, b) => FLOW.indexOf(a.category) - FLOW.indexOf(b.category));
   return validateRecommend({
     title: titleFromNeed(need),
-    summary: `依照你的描述挑出 ${Math.min(picked.length, 6)} 個工具，建議照順序使用；每一步都可以再修改。`,
+    summary: `依照你的描述挑出 ${Math.min(picked.length, 6)} 個工具，建議照順序使用；每一步都可以再修改`,
     steps: picked.map((r) => ({
       resourceId: r.id,
       reason: r.desc,
-      action: r.type === "skill" ? "複製範本，把 { } 的地方換成你的內容，再貼到 AI 工具。" : (r.steps?.[0] || "打開工具開始使用。"),
+      action: r.type === "skill" ? "複製範本，把 { } 的地方換成你的內容，再貼到 AI 工具" : (r.steps?.[0] || "打開工具開始使用"),
     })),
   }, catalog, need);
 }

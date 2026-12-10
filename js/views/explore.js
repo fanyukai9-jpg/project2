@@ -13,7 +13,7 @@ export async function render(main) {
   main.innerHTML = `
     <section class="tile hero-tile">
       <h1>對的 AI 工具<br>一問就找到</h1>
-      <p class="tile-sub">收錄大學生最常用的工具與範本。</p>
+      <p class="tile-sub">收錄大學生最常用的工具與範本</p>
       <div class="tile-ctas">
         <a class="btn btn-lg btn-primary" href="#/ai">開始 AI 推薦</a>
         <button class="btn btn-lg btn-outline" type="button" data-scroll="all">瀏覽資源庫</button>
@@ -93,7 +93,7 @@ export async function render(main) {
   return () => { unsub(); stopSpotlight(); };
 }
 
-/* 精選磚塊：步驟輪流亮起，示範使用流程。只在看得到時播放；減少動態效果時不播。 */
+/* 精選磚塊：步驟輪流亮起，示範使用流程，只在看得到時播放；減少動態效果時不播 */
 let spot = null;
 function startSpotlight() {
   stopSpotlight();
@@ -197,7 +197,7 @@ function drawResults() {
   if (!list.length) {
     box.innerHTML = emptyHTML({
       title: "找不到符合的資源",
-      text: "換個關鍵字，或直接描述你的作業，讓 Gemini 幫你推薦。",
+      text: "換個關鍵字，或直接描述你的作業，讓 Gemini 幫你推薦",
       action: `<div style="display:flex;gap:12px;justify-content:center"><button class="btn btn-secondary" data-clear>清除篩選</button><a class="btn btn-primary" href="#/ai">去 AI 推薦</a></div>`,
     });
     return;

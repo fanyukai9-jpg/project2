@@ -1,5 +1,5 @@
 /* Firebase 版本：Google 登入（Auth）、Cloud Firestore、Gemini（Firebase AI Logic）
- * SDK 由 gstatic CDN 以 ES 模組載入，不需要打包工具。 */
+ * SDK 由 gstatic CDN 以 ES 模組載入，不需要打包工具 */
 import { firebaseConfig, GEMINI_MODEL, FIREBASE_SDK_VERSION } from "./config.js";
 import { SEED_RESOURCES } from "../data/seed.js";
 import { recommendPrompt, recommendSchema, validateRecommend, organizePrompt, organizeSchema, validateOrganize } from "./ai-core.js";
@@ -16,7 +16,7 @@ const docData = (d) => {
   return { ...data, id: d.id };
 };
 function requireUser() {
-  if (!user) throw Object.assign(new Error("請先登入。"), { code: "permission-denied" });
+  if (!user) throw Object.assign(new Error("請先登入"), { code: "permission-denied" });
   return user;
 }
 /* 寫入前整理：拿掉 id 與時間欄位（時間一律由伺服器產生），Firestore 也不接受 undefined */
@@ -49,7 +49,7 @@ async function generateJSON(prompt, schemaFn) {
   try {
     return JSON.parse(result.response.text());
   } catch {
-    throw new Error("AI 回傳的格式不正確，請再試一次。");
+    throw new Error("AI 回傳的格式不正確，請再試一次");
   }
 }
 

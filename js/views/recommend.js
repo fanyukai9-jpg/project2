@@ -31,10 +31,10 @@ export async function render(main, { query } = {}) {
   main.innerHTML = `
     <section class="rec-hero container">
       <h1>說說你要完成什麼</h1>
-      <p class="hero-lead">Gemini 會從資源庫挑出適合的工具，排成你可以照著做的步驟。</p>
+      <p class="hero-lead">Gemini 會從資源庫挑出適合的工具，排成你可以照著做的步驟</p>
       <form class="composer" id="composer">
         <label for="need" class="sr-only">描述你的任務</label>
-        <textarea id="need" maxlength="${MAX_NEED}" rows="3" placeholder="例如：下週五要交 3000 字的通識報告，還要上台簡報 10 分鐘。英文文獻我讀得很慢。">${esc(view.need)}</textarea>
+        <textarea id="need" maxlength="${MAX_NEED}" rows="3" placeholder="例如：下週五要交 3000 字的通識報告，還要上台簡報 10 分鐘，英文文獻我讀得很慢">${esc(view.need)}</textarea>
         <div class="composer-foot">
           <span class="composer-count" id="needCount"></span>
           <button class="btn btn-primary" id="genBtn" type="submit" data-busy-label="Gemini 思考中…"><span id="genLabel">產生推薦</span></button>
@@ -88,9 +88,9 @@ function syncComposer() {
 /* ---------- 產生推薦 ---------- */
 async function generate() {
   const need = view.need.trim();
-  if (!need) { $("#need").focus(); toast("先描述一下你的任務。", { error: true }); return; }
+  if (!need) { $("#need").focus(); toast("先描述一下你的任務", { error: true }); return; }
   if (view.dirty && !(await confirmDiscard())) return;
-  if (!(await requireLogin("登入後就能使用 Gemini 推薦，並把結果存到「我的清單」。"))) return;
+  if (!(await requireLogin("登入後就能使用 Gemini 推薦，並把結果存到「我的清單」"))) return;
   await withBusy($("#genBtn"), async () => {
     $("#recBody").innerHTML = loadingHTML();
     try {
@@ -114,7 +114,7 @@ async function generate() {
 }
 
 function confirmDiscard() {
-  return openDialog({ iconName: "refresh", title: "要換一份推薦嗎？", text: "你對目前這份清單的修改還沒儲存，換推薦後會消失。", confirm: "換一份", cancel: "先不要" });
+  return openDialog({ iconName: "refresh", title: "要換一份推薦嗎？", text: "你對目前這份清單的修改還沒儲存，換推薦後會消失", confirm: "換一份", cancel: "先不要" });
 }
 
 /* 官方資源或自己的私人資源 */
@@ -156,7 +156,7 @@ function draw() {
         <span class="ai-pill">由 Gemini 產生 · 每一步都可以修改</span>
         ${d.summary ? `<p class="plan-summary">${esc(d.summary)}</p>` : ""}
         <ol class="steps-edit" id="steps">${d.steps.map(stepHTML).join("")}</ol>
-        ${d.steps.length ? "" : `<p class="steps-empty">清單是空的，自己加入一個工具或 Skill 吧。</p>`}
+        ${d.steps.length ? "" : `<p class="steps-empty">清單是空的，自己加入一個工具或 Skill 吧</p>`}
         <button class="btn-link add-step" id="addStep" ${d.steps.length >= MAX_STEPS ? "disabled" : ""}>${icon("plus", "icon-sm")}自己加入一個工具或 Skill</button>
         <div class="plan-foot">
           <button class="btn-link" id="again">${icon("refresh", "icon-sm")}換個推薦</button>
@@ -166,7 +166,7 @@ function draw() {
       <aside class="rec-side">
         <div class="side-card" id="sideSummary">${summaryHTML()}</div>
         <div class="side-card" id="recent" hidden></div>
-        <p class="side-note">AI 推薦只會從資源庫中挑選工具，內容可能不完全正確，引用資料前請自己確認來源。</p>
+        <p class="side-note">AI 推薦只會從資源庫中挑選工具，內容可能不完全正確，引用資料前請自己確認來源</p>
       </aside>
     </div>`;
   bind();
@@ -244,9 +244,9 @@ function startHTML() {
       <p class="rec-start-lead">不知道怎麼描述？從這些例子開始：</p>
       <div class="hints">${EXAMPLES.map((x) => `<button class="chip" type="button" data-example="${esc(x)}">${esc(x)}</button>`).join("")}</div>
       <ol class="rec-how">
-        <li><span class="step-num">1</span><div><strong>描述任務</strong><p>寫下作業內容、期限，和你卡住的地方。</p></div></li>
-        <li><span class="step-num">2</span><div><strong>檢查與修改</strong><p>Gemini 排好步驟，你可以改順序、刪掉或加入工具。</p></div></li>
-        <li><span class="step-num">3</span><div><strong>採用存檔</strong><p>存到「我的清單」，之後照著做就好。</p></div></li>
+        <li><span class="step-num">1</span><div><strong>描述任務</strong><p>寫下作業內容、期限，和你卡住的地方</p></div></li>
+        <li><span class="step-num">2</span><div><strong>檢查與修改</strong><p>Gemini 排好步驟，你可以改順序、刪掉或加入工具</p></div></li>
+        <li><span class="step-num">3</span><div><strong>採用存檔</strong><p>存到「我的清單」，之後照著做就好</p></div></li>
       </ol>
       <div class="side-card rec-recent-start" id="recent" hidden></div>
     </div>`;
@@ -300,9 +300,9 @@ function bind() {
 
 async function adopt(button) {
   const d = view.draft;
-  if (!d.steps.length) { toast("清單至少要有一個步驟。", { error: true }); return; }
-  if (!d.title.trim()) { $("#planTitle").focus(); toast("幫清單取個名稱吧。", { error: true }); return; }
-  if (!(await requireLogin("登入後才能把清單存到「我的清單」。"))) return;
+  if (!d.steps.length) { toast("清單至少要有一個步驟", { error: true }); return; }
+  if (!d.title.trim()) { $("#planTitle").focus(); toast("幫清單取個名稱吧", { error: true }); return; }
+  if (!(await requireLogin("登入後才能把清單存到「我的清單」"))) return;
   await withBusy(button, async () => {
     try {
       const plan = {
@@ -343,7 +343,7 @@ function openPicker(onAdd) {
       <li><button class="picker-item" data-pick="${esc(r.id)}" ${used.has(r.id) ? "disabled" : ""}>
         ${monoHTML(r, "sm")}<span><strong>${esc(r.name)}</strong><small>${r.mine ? "我的資源 · " : ""}${r.type === "skill" ? "Skill 範本" : esc(categoryById(r.category).name)}</small></span>
         ${used.has(r.id) ? `<span class="tag">已在清單</span>` : icon("plus", "icon-sm")}
-      </button></li>`).join("") : `<li class="picker-empty">找不到符合的資源。</li>`;
+      </button></li>`).join("") : `<li class="picker-empty">找不到符合的資源</li>`;
   };
   paint();
   $("#pickQ", body).oninput = (e) => paint(e.target.value);
@@ -351,7 +351,7 @@ function openPicker(onAdd) {
     const b = e.target.closest("[data-pick]");
     const r = b && !b.disabled && pool.find((x) => x.id === b.dataset.pick);
     if (!r) return;
-    d.steps.push({ resourceId: r.id, name: r.name, type: r.type, category: r.category, reason: "", action: r.type === "skill" ? "複製這個 Skill 範本，把 { } 裡的文字換成你的內容。" : "" });
+    d.steps.push({ resourceId: r.id, name: r.name, type: r.type, category: r.category, reason: "", action: r.type === "skill" ? "複製這個 Skill 範本，把 { } 裡的文字換成你的內容" : "" });
     close();
     onAdd();
     $(`#act${d.steps.length - 1}`)?.focus();

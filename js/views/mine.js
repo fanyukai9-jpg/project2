@@ -14,7 +14,7 @@ export async function render(main) {
     <div class="container mine-page">
       <header class="page-head">
         <h1>我的資源</h1>
-        <p>只有你看得到。覺得好用，也可以推薦到官方資源庫。</p>
+        <p>只有你看得到，覺得好用，也可以推薦到官方資源庫</p>
       </header>
       <div class="mine-tools" id="mineTools" hidden></div>
       <div id="mineList"><div class="skeleton" style="height:320px"></div></div>
@@ -68,14 +68,14 @@ function draw() {
   $("#addBtn").onclick = () => openEditor();
 
   if (!list.length) {
-    box.innerHTML = emptyHTML({ title: "還沒有私人資源", text: "貼上一個網址或一段提示詞，Gemini 會幫你填好名稱、簡介、分類和標籤。", action: `<button class="btn btn-primary" data-first>新增第一個資源</button>` });
+    box.innerHTML = emptyHTML({ title: "還沒有私人資源", text: "貼上一個網址或一段提示詞，Gemini 會幫你填好名稱、簡介、分類和標籤", action: `<button class="btn btn-primary" data-first>新增第一個資源</button>` });
     $("[data-first]", box).onclick = () => openEditor();
     return;
   }
   const shown = list.filter((r) => (view.type === "all" || r.type === view.type) && (view.tag === "all" || (r.tags || []).includes(view.tag)));
   box.innerHTML = shown.length
     ? `<ul class="mine-list">${shown.map(rowHTML).join("")}</ul>`
-    : emptyHTML({ title: "沒有符合的資源", text: "換個類型或標籤看看。" });
+    : emptyHTML({ title: "沒有符合的資源", text: "換個類型或標籤看看" });
   box.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => openEditor(view.list.find((r) => r.id === b.dataset.open))));
 }
 
@@ -157,8 +157,8 @@ function openEditor(existing = null) {
       <div id="tagBox"></div>
     </div>
     ${canSubmit
-      ? (st.sub?.status === "rejected" ? `<div class="notice notice-danger">${icon("alert", "icon-sm")}<div>上次被退回：${esc(st.sub.rejectReason || "")}<br>修改後勾選下方「推薦到官方資源庫」就能再送一次。</div></div>` : "")
-      : `<div class="notice ${st.sub.status === "approved" ? "notice-info" : "notice-warning"}">${icon(st.sub.status === "approved" ? "check" : "inbox", "icon-sm")}<div>${st.sub.status === "approved" ? "這個資源已經加入官方資源庫。這裡的修改只會改你的私人版本。" : "已送出審核，等管理者處理中。"}</div></div>`}
+      ? (st.sub?.status === "rejected" ? `<div class="notice notice-danger">${icon("alert", "icon-sm")}<div>上次被退回：${esc(st.sub.rejectReason || "")}<br>修改後勾選下方「推薦到官方資源庫」就能再送一次</div></div>` : "")
+      : `<div class="notice ${st.sub.status === "approved" ? "notice-info" : "notice-warning"}">${icon(st.sub.status === "approved" ? "check" : "inbox", "icon-sm")}<div>${st.sub.status === "approved" ? "這個資源已經加入官方資源庫，這裡的修改只會改你的私人版本" : "已送出審核，等管理者處理中"}</div></div>`}
     ${isNew ? "" : `<button type="button" class="btn-link btn-link-danger" id="delBtn">${icon("trash", "icon-sm")}刪除這個資源</button>`}`;
   foot.innerHTML = `${canSubmit ? `<label class="checkbox foot-check"><input type="checkbox" id="fSubmit"><span>推薦到官方資源庫<small>管理者核准後所有人都看得到</small></span></label>` : ""}<button class="btn btn-secondary" data-cancel>取消</button><button class="btn btn-primary" data-save data-busy-label="儲存中…">儲存</button>`;
 
@@ -203,13 +203,13 @@ function openEditor(existing = null) {
   /* F6：AI 自動整理 */
   $("#aiBtn", body).onclick = (e) => withBusy(e.currentTarget, async () => {
     const input = $("#aiInput", body).value.trim();
-    if (!input) { $("#aiInput", body).focus(); toast("先貼上網址或提示詞。", { error: true }); return; }
+    if (!input) { $("#aiInput", body).focus(); toast("先貼上網址或提示詞", { error: true }); return; }
     try {
       const out = await api().ai.organize(input);
       snapshot = current();
       fill({ ...snapshot, ...out, url: out.url || snapshot.url, template: out.template || snapshot.template, name: out.name || snapshot.name, desc: out.desc || snapshot.desc });
       AI_KEYS.forEach((k) => markAi(k, Array.isArray(out[k]) ? out[k].length > 0 : Boolean(out[k])));
-      $("#aiNote", body).innerHTML = `<div class="notice notice-info ai-note">${icon("check", "icon-sm")}<div>Gemini 已填好下面的欄位，請確認後再儲存。</div><button type="button" class="btn-link" id="undoAi">還原</button></div>`;
+      $("#aiNote", body).innerHTML = `<div class="notice notice-info ai-note">${icon("check", "icon-sm")}<div>Gemini 已填好下面的欄位，請確認後再儲存</div><button type="button" class="btn-link" id="undoAi">還原</button></div>`;
       $("#undoAi", body).onclick = () => {
         fill(snapshot);
         AI_KEYS.forEach((k) => markAi(k));
@@ -225,7 +225,7 @@ function openEditor(existing = null) {
   $("#copyTpl", body).onclick = () => copyText(f.template.value, "已複製範本");
 
   $("#delBtn", body)?.addEventListener("click", async () => {
-    const ok = await openDialog({ iconName: "trash", title: `刪除「${existing.name}」？`, text: "刪除後無法復原。已經加入官方資源庫的版本不會被刪除。", confirm: "刪除", danger: true });
+    const ok = await openDialog({ iconName: "trash", title: `刪除「${existing.name}」？`, text: "刪除後無法復原，已經加入官方資源庫的版本不會被刪除", confirm: "刪除", danger: true });
     if (!ok) return;
     try {
       await api().mine.remove(existing.id);
@@ -242,8 +242,8 @@ function openEditor(existing = null) {
     const name = v.name.trim();
     const url = v.type === "tool" ? v.url.trim() : "";
     let bad = false;
-    if (!name) { showError("errName", "請輸入名稱。"); bad = true; }
-    if (url && !safeUrl(url)) { showError("errUrl", "網址要以 http:// 或 https:// 開頭。"); bad = true; }
+    if (!name) { showError("errName", "請輸入名稱"); bad = true; }
+    if (url && !safeUrl(url)) { showError("errUrl", "網址要以 http:// 或 https:// 開頭"); bad = true; }
     if (bad) { (body.querySelector("[aria-invalid='true']"))?.focus(); return; }
     const data = {
       ...(existing?.id ? { id: existing.id, createdAt: existing.createdAt } : {}),

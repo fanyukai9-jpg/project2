@@ -28,7 +28,7 @@ export function favButton(res, fav = state.favorites.has(res.id)) {
 
 /* 收藏按鈕統一處理（事件委派） */
 export async function toggleFavorite(id) {
-  if (!(await requireLogin("登入後就能收藏工具，換電腦也找得到。"))) return;
+  if (!(await requireLogin("登入後就能收藏工具，換電腦也找得到"))) return;
   await loadFavorites();
   const had = state.favorites.has(id);
   try {
@@ -52,7 +52,7 @@ export async function toggleFavorite(id) {
 }
 
 /* 需要登入的動作：未登入就跳出說明對話框 */
-export async function requireLogin(reason = "登入後才能使用這個功能。") {
+export async function requireLogin(reason = "登入後才能使用這個功能") {
   if (state.user) return true;
   const ok = await openDialog({
     iconName: "user",
@@ -161,7 +161,7 @@ export function tagEditor(root, { id, initial = [], suggestions = [], max = 8, o
   let tags = normalizeTags(initial).slice(0, max);
   root.innerHTML = `
     <div class="tag-input"><span data-chips></span><input id="${id}" maxlength="20" autocomplete="off"></div>
-    <p class="field-hint">最多 ${max} 個，每個 20 字以內，輸入後按 Enter。</p>
+    <p class="field-hint">最多 ${max} 個，每個 20 字以內，輸入後按 Enter</p>
     <div data-sug></div>`;
   const input = root.querySelector("input");
   const paint = () => {

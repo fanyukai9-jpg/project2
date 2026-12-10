@@ -62,8 +62,8 @@ export function monoHTML(res, size = "") {
   return `<span class="${cls} g${n}" aria-hidden="true">${esc(letter.toUpperCase())}${logo ? `<img class="logo" src="${esc(logo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-logo>` : ""}</span>`;
 }
 
-/* 官方圖示：由 Google 圖示服務依網域取得（只送出網域名稱）。
-   載入失敗或只拿到預設小圖時，app.js 會移除圖片，退回字母方塊。 */
+/* 官方圖示：由 Google 圖示服務依網域取得（只送出網域名稱）
+   載入失敗或只拿到預設小圖時，app.js 會移除圖片，退回字母方塊 */
 export function logoUrl(url) {
   const safe = safeUrl(url);
   if (!safe) return "";
@@ -114,15 +114,15 @@ export async function withBusy(button, task) {
 export function errorMessage(err) {
   const code = err?.code || "";
   const map = {
-    "permission-denied": "你沒有權限進行這個操作。",
-    "unavailable": "目前無法連線，請檢查網路後再試一次。",
-    "auth/popup-blocked": "瀏覽器擋住了登入視窗，請允許彈出視窗後再試一次。",
-    "auth/unauthorized-domain": "這個網址還沒加入 Firebase 的已授權網域。",
-    "auth/network-request-failed": "網路連線失敗，請稍後再試。",
+    "permission-denied": "你沒有權限進行這個操作",
+    "unavailable": "目前無法連線，請檢查網路後再試一次",
+    "auth/popup-blocked": "瀏覽器擋住了登入視窗，請允許彈出視窗後再試一次",
+    "auth/unauthorized-domain": "這個網址還沒加入 Firebase 的已授權網域",
+    "auth/network-request-failed": "網路連線失敗，請稍後再試",
   };
   const own = /[\u4e00-\u9fff]/.test(err?.message || "") ? err.message : ""; // 自己寫的中文錯誤才直接顯示
   if (!map[code] && !own) console.error(err);
-  return map[code] || map[code.replace("firestore/", "")] || own || "發生錯誤，請稍後再試。";
+  return map[code] || map[code.replace("firestore/", "")] || own || "發生錯誤，請稍後再試";
 }
 
 export function debounce(fn, ms = 200) {
@@ -141,7 +141,7 @@ export async function copyText(text, okMessage = "已複製") {
     await navigator.clipboard.writeText(text);
     toast(okMessage);
   } catch {
-    toast("無法複製，請手動選取文字。", { error: true });
+    toast("無法複製，請手動選取文字", { error: true });
   }
 }
 

@@ -18,7 +18,7 @@ export async function render(main, { params }) {
     return;
   }
   if (!res) {
-    main.innerHTML = `<div class="container page-head"><h1>找不到這個資源</h1><p>它可能已被移除。</p><p style="margin-top:20px"><a class="btn btn-primary" href="#/">回到探索</a></p></div>`;
+    main.innerHTML = `<div class="container page-head"><h1>找不到這個資源</h1><p>它可能已被移除</p><p style="margin-top:20px"><a class="btn btn-primary" href="#/">回到探索</a></p></div>`;
     return;
   }
   const cat = categoryById(res.category);
@@ -64,7 +64,7 @@ export async function render(main, { params }) {
 
     ${(res.steps || []).length ? `
     <section class="container how" id="how">
-      <div><h2 class="section-title">${res.steps.length} 個步驟<br>開始使用</h2><p class="how-sub">${res.type === "skill" ? "複製範本後貼到你常用的 AI 工具就能用。" : "照著做，第一次使用也不會卡住。"}</p></div>
+      <div><h2 class="section-title">${res.steps.length} 個步驟<br>開始使用</h2><p class="how-sub">${res.type === "skill" ? "複製範本後貼到你常用的 AI 工具就能用" : "照著做，第一次使用也不會卡住"}</p></div>
       <ol class="steps">${res.steps.map((s, i) => `<li><span class="step-n">${i + 1}</span><p>${esc(s)}</p></li>`).join("")}</ol>
     </section>` : ""}
 

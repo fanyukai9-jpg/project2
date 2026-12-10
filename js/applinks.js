@@ -2,7 +2,7 @@
  * - iPhone／iPad：有官方 App 就到 App Store 頁（已安裝時那頁會顯示「打開」），沒有就開官網
  * - Android：有官方 App 就用 intent 連結，已安裝直接開 App，沒裝自動轉到 Google Play
  * - 電腦：開官網（網頁版或官方下載頁）
- * App 資料以官方商店頁與官方說明為準；商店裡同名的冒牌 App 很多，新增時請從官網的下載連結取得。
+ * App 資料以官方商店頁與官方說明為準；商店裡同名的冒牌 App 很多，新增時請從官網的下載連結取得
  */
 import { esc, safeUrl } from "./util.js";
 

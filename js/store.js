@@ -26,16 +26,43 @@ export function notify(what) { subs.forEach((fn) => fn(what)); }
 
 export async function loadResources(force = false) {
   if (state.resourcesLoaded && !force) return state.resources;
-  setResources(await api().resources.list());
+  const list = await api().resources.list();
+  setResources(list);
+  if (state.backend?.mode === "firebase") saveCachedResources(list);
   return state.resources;
+}
+
+/* 官方資源的本機快取：下次開網站先用上次的資料立刻畫出首頁，Firebase 載入後再更新 */
+const CACHE_KEY = "aihub.resources.v1";
+export function cachedResources() {
+  try {
+    const list = JSON.parse(localStorage.getItem(CACHE_KEY));
+    return Array.isArray(list) && list.length ? list : null;
+  } catch { return null; }
+}
+function saveCachedResources(list) {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(list)); } catch { /* 空間不足就不快取 */ }
 }
 
 /* 官方資源用 Map 建索引，查詢不用每次掃整個陣列 */
 let index = new Map();
 export function setResources(list) {
+  list = list.map(noPeriods);
   state.resources = list;
   state.resourcesLoaded = true;
   index = new Map(list.map((r) => [r.id, r]));
+}
+
+/* 全站不出現句號：官方資源的文字（含 Firestore 舊資料、管理者新增的內容）顯示前統一拿掉句號 */
+const KEEP = new Set(["id", "url", "type", "category"]);
+function stripPeriod(text) {
+  return text.replace(/。(?=$|[」』）"'\s])/gm, "").replace(/。/g, "，");
+}
+function noPeriods(value, key = "") {
+  if (typeof value === "string") return KEEP.has(key) ? value : stripPeriod(value);
+  if (Array.isArray(value)) return value.map((v) => noPeriods(v));
+  if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, noPeriods(v, k)]));
+  return value;
 }
 
 export async function loadFavorites(force = false) {
