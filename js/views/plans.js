@@ -1,16 +1,17 @@
 /* 我的清單：採用過的 AI 推薦，可以照著做、勾選完成、再編輯 */
 import { icon } from "../icons.js";
-import { esc, $, toast, errorMessage, monoHTML, fmtDate, copyText } from "../util.js";
+import { esc, $, toast, errorMessage, fmtDate, copyText } from "../util.js";
 import { api, loadResources, stepResource } from "../store.js";
 import { emptyHTML, showLoadError, openDialog } from "../ui.js";
 
 let plans = [];
+const picked = {}; // 每張清單目前點開的站（沒點過就顯示下一站）
 
 export async function render(main) {
   main.innerHTML = `
     <div class="container plans-page">
       <header class="page-head plans-head">
-        <div><h1>我的清單</h1><p>採用過的 AI 推薦都在這裡，做完一步就勾一步。</p></div>
+        <div><h1>我的清單</h1><p>採用過的 AI 推薦都在這裡，做完一站就往下一站。</p></div>
         <a class="btn btn-primary" href="#/ai">新的推薦</a>
       </header>
       <div id="planList"><div class="skeleton" style="height:280px"></div></div>
@@ -35,7 +36,8 @@ function draw() {
     return;
   }
   box.innerHTML = `<div class="plan-grid">${plans.map(planHTML).join("")}</div>`;
-  box.querySelectorAll("[data-done]").forEach((cb) => (cb.onchange = () => toggleStep(cb)));
+  box.querySelectorAll("[data-done]").forEach((b) => (b.onclick = () => toggleStep(b)));
+  box.querySelectorAll("[data-pick]").forEach((b) => (b.onclick = () => { picked[b.dataset.pick] = Number(b.dataset.i); draw(); }));
   box.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => { location.hash = `#/ai?plan=${encodeURIComponent(b.dataset.edit)}`; }));
   box.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => copyPlan(b.dataset.copy)));
   box.querySelectorAll("[data-copy-tpl]").forEach((b) => (b.onclick = () => copyText(stepResource({ resourceId: b.dataset.copyTpl }).template || "", "已複製範本")));
@@ -45,7 +47,6 @@ function draw() {
 function planHTML(p) {
   const steps = p.steps || [];
   const done = steps.filter((s) => s.done).length;
-  const pct = steps.length ? Math.round((done / steps.length) * 100) : 0;
   return `
     <article class="plan-item" aria-labelledby="pt-${esc(p.id)}">
       <header class="plan-item-head">
@@ -59,38 +60,62 @@ function planHTML(p) {
           <button class="icon-btn" data-del="${esc(p.id)}" aria-label="刪除「${esc(p.title)}」">${icon("trash", "icon-sm")}</button>
         </div>
       </header>
-      <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="完成進度"><span style="width:${pct}%"></span></div>
       ${p.need ? `<p class="plan-need">${esc(p.need)}</p>` : ""}
-      <ol class="plan-steps">${steps.map((s, i) => {
-        const res = stepResource(s);
-        return `<li class="${s.done ? "is-done" : ""}">
-          <input type="checkbox" id="d-${esc(p.id)}-${i}" data-done="${esc(p.id)}" data-i="${i}" ${s.done ? "checked" : ""}>
-          <label for="d-${esc(p.id)}-${i}" class="sr-only">完成第 ${i + 1} 步</label>
-          <div>
-            <div class="plan-step-title">${monoHTML(res, "xs")}${res.removed ? `<span>${esc(res.name)}</span>` : `<a href="#/r/${encodeURIComponent(res.id)}">${esc(res.name)}</a>`}</div>
-            <p>${s.action ? esc(s.action) : `<span class="muted">（還沒寫這一步要做什麼）</span>`}</p>
-            ${res.template ? `<button class="btn-link step-copy" data-copy-tpl="${esc(res.id)}">${icon("copy", "icon-sm")}複製範本</button>` : ""}
-          </div>
-        </li>`;
-      }).join("")}</ol>
+      ${routeHTML(p, steps, done)}
     </article>`;
 }
 
-async function toggleStep(cb) {
-  const p = plans.find((x) => x.id === cb.dataset.done);
+async function toggleStep(btn) {
+  const p = plans.find((x) => x.id === btn.dataset.done);
   if (!p) return;
-  const i = Number(cb.dataset.i);
-  p.steps[i] = { ...p.steps[i], done: cb.checked };
-  cb.closest("li").classList.toggle("is-done", cb.checked);
+  const i = Number(btn.dataset.i);
+  const next = !p.steps[i].done;
+  p.steps[i] = { ...p.steps[i], done: next };
+  if (next) delete picked[p.id]; // 完成後自動跳到下一站
   try {
     await api().plans.save({ id: p.id, createdAt: p.createdAt, title: p.title, need: p.need || "", summary: p.summary || "", steps: p.steps });
     draw();
-    $(`#d-${CSS.escape(p.id)}-${i}`)?.focus();
+    document.querySelector(`[data-pick="${CSS.escape(p.id)}"][aria-current="step"]`)?.focus();
   } catch (e) {
-    p.steps[i].done = !cb.checked;
+    p.steps[i].done = !next;
     draw();
     toast(errorMessage(e), { error: true });
   }
+}
+
+/* 像捷運路線圖：每一步是一站，做完的站塗滿；下面只顯示目前這一站要做什麼 */
+function routeHTML(p, steps, done) {
+  if (!steps.length) return "";
+  const next = steps.findIndex((s) => !s.done);
+  const sel = Math.min(picked[p.id] ?? (next < 0 ? steps.length - 1 : next), steps.length - 1);
+  const reach = next < 0 ? steps.length - 1 : next;
+  const pct = steps.length > 1 ? (reach / (steps.length - 1)) * 100 : 100;
+  const s = steps[sel];
+  const res = stepResource(s);
+  const allDone = next < 0;
+  const label = allDone && picked[p.id] === undefined ? "全部完成" : s.done ? `第 ${sel + 1} 站 · 已完成` : sel === next ? `下一站 · 第 ${sel + 1} 站` : `第 ${sel + 1} 站`;
+  return `
+    <div class="mrt" style="--pct:${pct}%">
+      <div class="mrt-scroll">
+        <ol class="mrt-line" style="--n:${steps.length}" aria-label="進度：完成 ${done} / ${steps.length} 站">${steps.map((st, i) => {
+          const r = stepResource(st);
+          return `<li class="st${st.done ? " done" : ""}${i === next ? " next" : ""}">
+            <button type="button" data-pick="${esc(p.id)}" data-i="${i}" ${i === sel ? 'aria-current="step"' : ""} aria-label="第 ${i + 1} 站 ${esc(r.name)}，${st.done ? "已完成" : "未完成"}">
+              <span class="st-dot" aria-hidden="true"></span><span class="st-name">${esc(r.name)}</span><span class="st-n">第 ${i + 1} 站</span>
+            </button>
+          </li>`;
+        }).join("")}</ol>
+      </div>
+      <div class="st-card${s.done ? " is-done" : ""}">
+        <small>${label}</small>
+        <h3>${res.removed ? esc(res.name) : `<a href="#/r/${encodeURIComponent(res.id)}">${esc(res.name)}</a>`}</h3>
+        <p>${s.action ? esc(s.action) : `<span class="muted">（還沒寫這一步要做什麼）</span>`}</p>
+        <div class="st-actions">
+          <button class="btn btn-sm ${s.done ? "btn-secondary" : "btn-primary"}" data-done="${esc(p.id)}" data-i="${sel}">${s.done ? "取消完成" : "完成這一站"}</button>
+          ${res.template ? `<button class="btn btn-sm btn-secondary" data-copy-tpl="${esc(res.id)}">${icon("copy", "icon-sm")}複製範本</button>` : ""}
+        </div>
+      </div>
+    </div>`;
 }
 
 async function copyPlan(id) {
