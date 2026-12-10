@@ -300,7 +300,7 @@ async function adopt(button) {
         title: d.title.trim().slice(0, 40),
         need: (d.need || view.need).trim().slice(0, MAX_NEED),
         summary: d.summary || "",
-        steps: d.steps.map((s) => ({ resourceId: s.resourceId, name: s.name || "", type: s.type || "tool", category: s.category || "other", reason: s.reason || "", action: (s.action || "").trim().slice(0, 300) })),
+        steps: d.steps.map((s) => ({ resourceId: s.resourceId, name: s.name || "", type: s.type || "tool", category: s.category || "other", reason: s.reason || "", action: (s.action || "").trim().slice(0, 300), done: Boolean(s.done) })),
       };
       const saved = await api().plans.save(plan);
       view.savedId = saved.id;

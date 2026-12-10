@@ -23,12 +23,20 @@ export function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 }
 
-export function fmtDate(ms) {
+/* 接受毫秒數或 Firestore Timestamp */
+export function toMillis(v) {
+  if (typeof v === "number") return v;
+  return v?.toMillis?.() || (v?.seconds ? v.seconds * 1000 : 0);
+}
+
+export function fmtDate(value) {
+  const ms = toMillis(value);
   if (!ms) return "";
   return new Date(ms).toLocaleDateString("zh-TW", { month: "long", day: "numeric" });
 }
 
-export function relTime(ms) {
+export function relTime(value) {
+  const ms = toMillis(value);
   if (!ms) return "";
   const diff = Date.now() - ms;
   const h = Math.floor(diff / 3600000);

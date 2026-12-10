@@ -96,7 +96,7 @@ export const backend = {
       requireUser();
       const ref = res.id ? F.doc(db, "resources", res.id) : F.doc(F.collection(db, "resources"));
       const data = { ...clean(res), updatedAt: F.serverTimestamp() };
-      if (!res.createdAt) data.createdAt = F.serverTimestamp();
+      if (!res.id) data.createdAt = F.serverTimestamp();
       else delete data.createdAt;
       await F.setDoc(ref, data, { merge: true });
       return { ...res, id: ref.id };
@@ -132,7 +132,7 @@ export const backend = {
     async save(res) {
       const ref = res.id ? F.doc(userCol("myResources"), res.id) : F.doc(userCol("myResources"));
       const data = { ...clean(res), updatedAt: F.serverTimestamp() };
-      if (!res.createdAt) data.createdAt = F.serverTimestamp();
+      if (!res.id) data.createdAt = F.serverTimestamp();
       else delete data.createdAt;
       await F.setDoc(ref, data, { merge: true });
       return { ...res, id: ref.id };
@@ -148,7 +148,7 @@ export const backend = {
     async save(plan) {
       const ref = plan.id ? F.doc(userCol("plans"), plan.id) : F.doc(userCol("plans"));
       const data = { ...clean(plan), updatedAt: F.serverTimestamp() };
-      if (!plan.createdAt) data.createdAt = F.serverTimestamp();
+      if (!plan.id) data.createdAt = F.serverTimestamp();
       else delete data.createdAt;
       await F.setDoc(ref, data, { merge: true });
       return { ...plan, id: ref.id };

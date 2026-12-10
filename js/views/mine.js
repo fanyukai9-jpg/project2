@@ -1,6 +1,6 @@
 /* F5 私人資源、F6 AI 自動整理、F7 推薦到官方資源庫 */
 import { icon } from "../icons.js";
-import { esc, $, toast, withBusy, errorMessage, monoHTML, fmtDate, safeUrl, normalizeTags } from "../util.js";
+import { esc, $, toast, withBusy, errorMessage, monoHTML, fmtDate, safeUrl, normalizeTags, toMillis } from "../util.js";
 import { CATEGORIES, UNCATEGORIZED, categoryById } from "../catalog.js";
 import { state, api, subscribe } from "../store.js";
 import { emptyHTML, errorHTML, openSheet, openDialog, tagEditor } from "../ui.js";
@@ -41,11 +41,10 @@ function latestBySource(subs) {
   const map = new Map();
   for (const s of subs) {
     const prev = map.get(s.sourceId);
-    if (!prev || time(s.createdAt) > time(prev.createdAt)) map.set(s.sourceId, s);
+    if (!prev || toMillis(s.createdAt) > toMillis(prev.createdAt)) map.set(s.sourceId, s);
   }
   return map;
 }
-const time = (v) => (typeof v === "number" ? v : v?.toMillis?.() || 0);
 
 function allTags() {
   const count = new Map();
@@ -90,9 +89,9 @@ function draw() {
 function statusOf(res) {
   const sub = view.subs.get(res.id);
   if (!sub) return { label: "私人", cls: "", note: "" };
-  if (sub.status === "pending") return { label: "審核中", cls: "tag-warning", note: `${fmtDate(time(sub.createdAt))}送出`, sub };
-  if (sub.status === "approved") return { label: "已加入官方庫", cls: "tag-success", note: `${fmtDate(time(sub.reviewedAt))}核准`, sub };
-  return { label: "已退回", cls: "tag-danger", note: fmtDate(time(sub.reviewedAt)), sub };
+  if (sub.status === "pending") return { label: "審核中", cls: "tag-warning", note: `${fmtDate(sub.createdAt)}送出`, sub };
+  if (sub.status === "approved") return { label: "已加入官方庫", cls: "tag-success", note: `${fmtDate(sub.reviewedAt)}核准`, sub };
+  return { label: "已退回", cls: "tag-danger", note: fmtDate(sub.reviewedAt), sub };
 }
 
 function rowHTML(res) {
