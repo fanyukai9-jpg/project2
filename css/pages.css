@@ -421,6 +421,9 @@ main:has(> .hero-tile) { padding-top: 0; }
   .type-row { padding-top: var(--space-10); }
   .all { padding-top: var(--space-6); }
 
+  /* 所有資源：手機上只留分類膠囊，拿掉「全部／AI 工具／Skill 範本」 */
+  .all .segmented { display: none; }
+
   /* 詳細頁：拿掉重複的預覽框，使用情境改成左右滑小卡 */
   .detail-visual:not(.detail-visual-skill) { display: none; }
   .band { padding: var(--space-12) 0; }

@@ -58,13 +58,13 @@ export async function render(main, { params }) {
 
     ${(res.uses || []).length ? `
     <section class="band"><div class="container">
-      <h2 class="section-title center">適合用在這些作業。</h2>
+      <h2 class="section-title center">適合用在這些作業</h2>
       <div class="uses">${res.uses.map((u) => `<div class="use"><div class="use-icon">${icon(u.icon || "doc")}</div><h3>${esc(u.title)}</h3><p>${esc(u.text)}</p></div>`).join("")}</div>
     </div></section>` : ""}
 
     ${(res.steps || []).length ? `
     <section class="container how" id="how">
-      <div><h2 class="section-title">${res.steps.length} 個步驟，<br>開始使用。</h2><p class="how-sub">${res.type === "skill" ? "複製範本後貼到你常用的 AI 工具就能用。" : "照著做，第一次使用也不會卡住。"}</p></div>
+      <div><h2 class="section-title">${res.steps.length} 個步驟<br>開始使用</h2><p class="how-sub">${res.type === "skill" ? "複製範本後貼到你常用的 AI 工具就能用。" : "照著做，第一次使用也不會卡住。"}</p></div>
       <ol class="steps">${res.steps.map((s, i) => `<li><span class="step-n">${i + 1}</span><p>${esc(s)}</p></li>`).join("")}</ol>
     </section>` : ""}
 

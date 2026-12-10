@@ -11,7 +11,7 @@ const view = { cat: "all", type: "all", q: "", shown: PAGE };
 export async function render(main) {
   main.innerHTML = `
     <section class="tile hero-tile">
-      <h1>對的 AI 工具，<br>一問就找到。</h1>
+      <h1>對的 AI 工具<br>一問就找到</h1>
       <p class="tile-sub">收錄大學生最常用的工具與範本。</p>
       <div class="tile-ctas">
         <a class="btn btn-lg btn-primary" href="#/ai">開始 AI 推薦</a>
@@ -23,13 +23,13 @@ export async function render(main) {
     <section class="tile-grid" id="featured" aria-label="本週精選"></section>
 
     <section class="type-row" id="typeRow" aria-labelledby="typeTitle">
-      <h2 class="container row-title" id="typeTitle">依作業類型找。<span>每一類都替你挑好了。</span></h2>
+      <h2 class="container row-title" id="typeTitle">依作業類型找 <span>每一類都替你挑好了</span></h2>
       <div class="type-scroll" id="typeScroll"></div>
     </section>
 
     <section class="container all" id="all">
       <div class="all-head">
-        <h2 class="row-title" id="allTitle">所有資源。</h2>
+        <h2 class="row-title" id="allTitle">所有資源</h2>
         <div class="all-tools">
           <div class="search-box">
             ${icon("search", "icon-sm")}
@@ -182,7 +182,7 @@ function drawResults() {
   if (!box || !state.resourcesLoaded) return;
   const list = filtered();
   const title = $("#allTitle");
-  title.textContent = view.q ? `「${view.q}」的結果。` : view.cat === "all" ? "所有資源。" : `${categoryById(view.cat).name}。`;
+  title.textContent = view.q ? `「${view.q}」的結果` : view.cat === "all" ? "所有資源" : categoryById(view.cat).name;
   $("#meta").textContent = `共 ${list.length} 項`;
   if (!list.length) {
     box.innerHTML = emptyHTML({
