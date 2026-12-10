@@ -209,7 +209,7 @@ main { flex: 1; }
   .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: var(--color-muted); }
   .tabbar a:hover { text-decoration: none; }
   .tabbar a .icon { width: 24px; height: 24px; }
-  .tabbar a[aria-current="page"] { color: var(--color-accent); }
+  .tabbar a[aria-current="page"] { color: var(--color-accent-text); }
   body { padding-bottom: calc(var(--tabbar-height) + env(safe-area-inset-bottom)); }
   .toast-region { bottom: calc(var(--tabbar-height) + var(--space-4)); }
   .page-head h1, .section-title { font-size: var(--text-3xl); }

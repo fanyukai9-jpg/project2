@@ -1,80 +1,71 @@
-/* F1 探索頁（App Store 式）：探索大標＋搜尋、Today 精選、工具圖示牆、分類貨架；篩選或搜尋時改為結果列表 */
-import { icon, GEMINI } from "../icons.js";
-import { esc, $, $$, debounce, monoHTML, matchesQuery } from "../util.js";
+/* F1 探索頁（對標 apple.com）：大標題＋工具圖示牆、精選磚塊、依作業類型橫向卡片、所有資源 */
+import { icon } from "../icons.js";
+import { esc, $, $$, debounce, monoHTML, matchesQuery, safeUrl } from "../util.js";
 import { CATEGORIES, categoryById } from "../catalog.js";
 import { state, loadResources, subscribe } from "../store.js";
 import { cardHTML, skeletonGrid, emptyHTML, errorHTML, typeTabsHTML } from "../ui.js";
 
 const PAGE = 12;
-const SHELF = 6;
-const HINTS = ["寫期末報告", "讀英文論文", "Python 除錯", "考前複習"];
 const view = { cat: "all", type: "all", q: "", shown: PAGE };
 
 export async function render(main) {
-  const today = new Date().toLocaleDateString("zh-TW", { month: "long", day: "numeric", weekday: "long" });
   main.innerHTML = `
-    <section class="container store-top">
-      <header class="store-head">
-        <div>
-          <p class="store-date">${esc(today)}</p>
-          <h1>探索</h1>
-        </div>
-        <div class="search-box store-search">
-          ${icon("search", "icon-sm")}
-          <label for="q" class="sr-only">搜尋資源</label>
-          <input id="q" type="search" placeholder="搜尋工具、用途或標籤" value="${esc(view.q)}" autocomplete="off">
-        </div>
-      </header>
-      <form class="ask" id="askForm" role="search">
-        <label for="askInput" class="sr-only">描述你的作業</label>
-        ${GEMINI}
-        <input id="askInput" maxlength="500" autocomplete="off" placeholder="描述你的作業，Gemini 幫你排好要用的工具">
-        <button class="ask-go" type="submit" aria-label="產生推薦">${icon("send", "icon-sm")}</button>
-      </form>
-      <div class="hints">${HINTS.map((h) => `<button class="chip" type="button" data-hint="${esc(h)}">${esc(h)}</button>`).join("")}</div>
-      <div class="today" id="today" aria-label="今日精選"></div>
+    <section class="tile hero-tile">
+      <h1>對的 AI 工具，<br>一問就找到。</h1>
+      <p class="tile-sub">收錄大學生最常用的工具與範本。</p>
+      <div class="tile-ctas">
+        <a class="btn btn-lg btn-primary" href="#/ai">開始 AI 推薦</a>
+        <button class="btn btn-lg btn-outline" type="button" data-scroll="all">瀏覽資源庫</button>
+      </div>
+      <div class="logo-wall" id="logoWall" aria-hidden="true"></div>
     </section>
 
-    <div class="logo-wall" id="logoWall" aria-hidden="true"></div>
+    <section class="tile-grid" id="featured" aria-label="本週精選"></section>
+
+    <section class="type-row" id="typeRow" aria-labelledby="typeTitle">
+      <h2 class="container row-title" id="typeTitle">依作業類型找。<span>每一類都替你挑好了。</span></h2>
+      <div class="type-scroll" id="typeScroll"></div>
+    </section>
 
     <section class="container all" id="all">
       <div class="all-head">
-        <div class="cats" role="group" aria-label="依分類篩選">
-          ${[{ id: "all", name: "全部" }, ...CATEGORIES].map((c) => `
-            <button class="cat" data-cat="${c.id}" aria-pressed="${view.cat === c.id}">${esc(c.name)}</button>`).join("")}
+        <h2 class="row-title" id="allTitle">所有資源。</h2>
+        <div class="all-tools">
+          <div class="search-box">
+            ${icon("search", "icon-sm")}
+            <label for="q" class="sr-only">搜尋資源</label>
+            <input id="q" type="search" placeholder="搜尋工具、用途或標籤" value="${esc(view.q)}" autocomplete="off">
+          </div>
+          <div class="segmented" role="group" aria-label="類型">${typeTabsHTML(view.type)}</div>
         </div>
-        <div class="segmented" role="group" aria-label="類型">${typeTabsHTML(view.type)}</div>
       </div>
-      <h2 class="section-title" id="allTitle" hidden></h2>
+      <div class="cats" role="group" aria-label="依分類篩選">
+        ${[{ id: "all", name: "全部" }, ...CATEGORIES].map((c) => `
+          <button class="cat" data-cat="${c.id}" aria-pressed="${view.cat === c.id}">${esc(c.name)}</button>`).join("")}
+      </div>
       <p class="result-meta" id="meta" aria-live="polite"></p>
       <div id="results">${skeletonGrid()}</div>
     </section>`;
 
-  $("#askForm").onsubmit = (e) => {
-    e.preventDefault();
-    const text = $("#askInput").value.trim();
-    if (!text) { $("#askInput").focus(); return; }
-    location.hash = `#/ai?need=${encodeURIComponent(text)}`;
-  };
-  $$("[data-hint]", main).forEach((b) => (b.onclick = () => { $("#askInput").value = `我要${b.dataset.hint}，`; $("#askInput").focus(); }));
+  const toAll = () => $("#all").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  $("[data-scroll]", main).onclick = toAll;
   const setCat = (id) => {
     view.cat = id; view.shown = PAGE;
     $$("[data-cat]", main).forEach((x) => x.setAttribute("aria-pressed", String(x.dataset.cat === id)));
     drawResults();
   };
   $$("[data-cat]", main).forEach((b) => (b.onclick = () => setCat(b.dataset.cat)));
+  $("#typeScroll").addEventListener("click", (e) => {
+    const card = e.target.closest("[data-pick]");
+    if (card) { setCat(card.dataset.pick); toAll(); }
+  });
   $$("[data-type]", main).forEach((b) => (b.onclick = () => {
     view.type = b.dataset.type; view.shown = PAGE;
     $$("[data-type]", main).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     drawResults();
   }));
-  $("#q").addEventListener("input", debounce((e) => {
-    view.q = e.target.value; view.shown = PAGE; drawResults();
-    if (view.q && window.scrollY < $("#all").offsetTop - 300) $("#all").scrollIntoView({ behavior: "smooth" });
-  }, 200));
+  $("#q").addEventListener("input", debounce((e) => { view.q = e.target.value; view.shown = PAGE; drawResults(); }, 150));
   $("#results").addEventListener("click", (e) => {
-    const go = e.target.closest("[data-shelf]");
-    if (go) { setCat(go.dataset.shelf); $("#all").scrollIntoView({ behavior: "smooth" }); }
     if (e.target.closest("[data-more]")) { view.shown += PAGE; drawResults(); }
     if (e.target.closest("[data-clear]")) {
       Object.assign(view, { q: "", cat: "all", type: "all", shown: PAGE });
@@ -88,8 +79,9 @@ export async function render(main) {
   async function load() {
     try {
       await loadResources();
-      drawToday();
       drawLogoWall();
+      drawFeatured();
+      drawTypes();
       drawResults();
     } catch (e) {
       $("#results").innerHTML = errorHTML(e);
@@ -100,12 +92,12 @@ export async function render(main) {
   return () => { unsub(); stopSpotlight(); };
 }
 
-/* Today 精選：步驟輪流亮起，示範使用流程。只在看得到時播放；減少動態效果時不播。 */
+/* 精選磚塊：步驟輪流亮起，示範使用流程。只在看得到時播放；減少動態效果時不播。 */
 let spot = null;
 function startSpotlight() {
   stopSpotlight();
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const shots = $$(".today-steps");
+  const shots = $$(".tile-shot");
   if (!shots.length) return;
   let step = 0, timer = 0;
   const tick = () => {
@@ -119,29 +111,46 @@ function startSpotlight() {
     clearInterval(timer);
     if (e.isIntersecting) { tick(); timer = setInterval(tick, 1400); }
   }, { threshold: 0.3 });
-  io.observe($("#today"));
+  io.observe($("#featured"));
   spot = () => { io.disconnect(); clearInterval(timer); };
 }
 function stopSpotlight() { spot?.(); spot = null; }
 
-function drawToday() {
-  const el = $("#today");
+function drawFeatured() {
+  const el = $("#featured");
   const featured = state.resources.filter((r) => r.featured).slice(0, 2);
   if (!featured.length) { el.remove(); return; }
-  el.innerHTML = featured.map((r, i) => `
-    <article class="today-card${i === 1 ? " dark" : ""}">
-      <p class="today-eyebrow">${esc(categoryById(r.category).name)}</p>
-      <h2>${esc(r.tagline || r.name)}</h2>
-      <ol class="today-steps" aria-label="${esc(r.name)} 使用步驟">
+  el.innerHTML = featured.map((r, i) => {
+    const url = safeUrl(r.url);
+    return `<article class="tile${i === 0 ? " tile-dark" : ""}">
+      ${monoHTML(r, "xl")}
+      <h2>${esc(r.name)}</h2>
+      <p class="tile-sub">${esc(r.tagline || r.desc)}</p>
+      <div class="tile-ctas">
+        <a class="btn btn-lg btn-primary" href="#/r/${encodeURIComponent(r.id)}" aria-label="進一步了解 ${esc(r.name)}">進一步了解</a>
+        ${url ? `<a class="btn btn-lg btn-outline" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="前往 ${esc(r.name)} 官網（另開視窗）">前往官網</a>` : ""}
+      </div>
+      <ol class="tile-shot" aria-label="${esc(r.name)} 使用步驟">
         ${(r.steps || []).slice(0, 4).map((s, n) => `<li class="shot-row step"><span class="shot-num">${n + 1}</span><span>${esc(s)}</span></li>`).join("")}
       </ol>
-      <footer class="today-app">
-        ${monoHTML(r, "sm")}
-        <div><b>${esc(r.name)}</b><small>${esc(r.price || "")}</small></div>
-        <a class="pill-btn" href="#/r/${encodeURIComponent(r.id)}" aria-label="查看 ${esc(r.name)}">查看</a>
-      </footer>
-    </article>`).join("");
+    </article>`;
+  }).join("");
   startSpotlight();
+}
+
+/* 依作業類型：可橫向滑動的大卡片，點了就篩選下方的所有資源 */
+function drawTypes() {
+  const el = $("#typeScroll");
+  el.innerHTML = CATEGORIES.map((c, i) => {
+    const items = state.resources.filter((r) => r.category === c.id);
+    if (!items.length) return "";
+    return `<button type="button" class="type-card${i % 3 === 1 ? " type-dark" : ""}" data-pick="${c.id}">
+      <small>${items.length} 項</small>
+      <strong>${esc(c.name)}</strong>
+      <span class="type-names">${items.slice(0, 3).map((r) => esc(r.name)).join("、")}</span>
+      <span class="type-icons">${items.slice(0, 4).map((r) => monoHTML(r)).join("")}</span>
+    </button>`;
+  }).join("");
 }
 
 /* 工具圖示牆：兩排官方圖示反方向緩慢捲動（純裝飾，報讀器略過） */
@@ -155,7 +164,7 @@ function drawLogoWall() {
     // 每份至少約 2000px 寬，大螢幕也不會出現空白；內容放兩份，捲到一半時無縫接回開頭
     const once = list.map((r) => `<span class="logo-tile" title="${esc(r.name)}">${monoHTML(r)}</span>`).join("");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return `<div class="logo-track"><div class="logo-set">${once}</div></div>`;
-    const tiles = once.repeat(Math.max(1, Math.ceil(2000 / (list.length * 92))));
+    const tiles = once.repeat(Math.max(1, Math.ceil(2000 / (list.length * 104))));
     return `<div class="logo-track${reverse ? " reverse" : ""}"><div class="logo-set">${tiles}</div><div class="logo-set dup">${tiles}</div></div>`;
   };
   el.innerHTML = row(tools.slice(0, half), false) + row(tools.slice(half), true);
@@ -168,36 +177,13 @@ function filtered() {
     matchesQuery(r, view.q));
 }
 
-/* 貨架的一列：圖示、名稱、一行簡介、查看 */
-function appRow(r) {
-  return `<article class="app-row">
-    ${monoHTML(r, "sm")}
-    <div class="app-row-main"><h3><a href="#/r/${encodeURIComponent(r.id)}">${esc(r.name)}</a></h3><p>${esc(r.desc)}</p></div>
-    <a class="pill-btn" href="#/r/${encodeURIComponent(r.id)}" tabindex="-1" aria-hidden="true">查看</a>
-  </article>`;
-}
-
 function drawResults() {
   const box = $("#results");
   if (!box || !state.resourcesLoaded) return;
-  const title = $("#allTitle");
-  // 沒有篩選：依分類排成貨架
-  if (view.cat === "all" && view.type === "all" && !view.q) {
-    title.hidden = true;
-    box.innerHTML = CATEGORIES.map((c) => {
-      const items = state.resources.filter((r) => r.category === c.id);
-      if (!items.length) return "";
-      return `<section class="shelf" aria-labelledby="shelf-${c.id}">
-        <div class="shelf-head"><h2 id="shelf-${c.id}">${esc(c.name)}</h2>${items.length > SHELF ? `<button class="btn-link" data-shelf="${c.id}">查看全部 ${items.length} 項 ${icon("right", "icon-sm")}</button>` : ""}</div>
-        <div class="shelf-grid">${items.slice(0, SHELF).map(appRow).join("")}</div>
-      </section>`;
-    }).join("");
-    return;
-  }
   const list = filtered();
-  title.hidden = false;
-  title.textContent = view.q ? `「${view.q}」的結果：${list.length} 項` : `${view.cat === "all" ? "全部" : categoryById(view.cat).name}：${list.length} 項`;
-  $("#meta").textContent = "";
+  const title = $("#allTitle");
+  title.textContent = view.q ? `「${view.q}」的結果。` : view.cat === "all" ? "所有資源。" : `${categoryById(view.cat).name}。`;
+  $("#meta").textContent = `共 ${list.length} 項`;
   if (!list.length) {
     box.innerHTML = emptyHTML({
       title: "找不到符合的資源",
