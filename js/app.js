@@ -1,7 +1,8 @@
 /* 程式進入點：載入後端、畫導覽列、依網址切換頁面 */
 import { icon, LOGO } from "./icons.js";
 import { esc, $, toast, errorMessage } from "./util.js";
-import { state, initBackend, api, loadFavorites, notify } from "./store.js";
+import { state, initBackend, api, loadFavorites, loadResources, setResources, cachedResources, notify } from "./store.js";
+import { isFirebaseConfigured } from "./config.js";
 import { toggleFavorite, requireLogin } from "./ui.js";
 import { initTheme, themeButtonHTML, bindThemeButton, toggleTheme, isDark } from "./theme.js";
 import { watchReveals, pageIn } from "./motion.js";
@@ -114,10 +115,30 @@ function renderUser() {
   };
 }
 
-/* 換頁一律回到最上面：不用平滑捲動（Safari 換內容時會中斷平滑捲動，停在半路），內容畫好後再確認一次 */
+/* 捲動位置：點進新頁面一律從最上面開始；按返回／前進時回到當時的位置
+   每一筆瀏覽紀錄有自己的編號（history.state.k），位置存在 sessionStorage
+   不用平滑捲動，因為 Safari 換內容時會中斷平滑捲動，停在半路 */
 if ("scrollRestoration" in history) history.scrollRestoration = "manual";
-function toTop() {
-  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+const POS_KEY = "aihub.scroll";
+const readPos = () => { try { return JSON.parse(sessionStorage.getItem(POS_KEY)) || {}; } catch { return {}; } };
+let positions = readPos();
+let saveTimer = 0;
+window.addEventListener("scroll", () => {
+  const k = history.state?.k;
+  if (!k) return;
+  positions[k] = window.scrollY;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { try { sessionStorage.setItem(POS_KEY, JSON.stringify(positions)); } catch { /* 存不了就算了 */ } }, 150);
+}, { passive: true });
+/* 這次換頁要捲到哪：新開的頁面回傳 0，返回／前進回傳當時的位置 */
+function targetScroll() {
+  const k = history.state?.k;
+  if (k) return positions[k] ?? 0;
+  history.replaceState({ ...(history.state || {}), k: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }, "");
+  return 0;
+}
+function scrollToY(y) {
+  window.scrollTo({ top: y, left: 0, behavior: "instant" });
 }
 
 async function route() {
@@ -129,16 +150,17 @@ async function route() {
   cleanup?.();
   cleanup = null;
   const main = $("#main");
-  toTop();
+  const y = targetScroll();
+  scrollToY(0);
 
   if (r.auth && !state.authReady) { main.innerHTML = ""; return; }
   if (r.auth && !state.user) {
     main.innerHTML = loginGate();
-    $("#gateLogin", main).onclick = () => requireLogin("登入後才能使用這個頁面。");
+    $("#gateLogin", main).onclick = () => requireLogin("登入後才能使用這個頁面");
     return;
   }
   if (r.admin && !state.user?.isAdmin) {
-    main.innerHTML = `<div class="container page-head"><h1>沒有存取權限</h1><p>管理後台只開放給管理者使用。</p><p><a class="btn btn-primary" href="#/" style="margin-top:16px">回到首頁</a></p></div>`;
+    main.innerHTML = `<div class="container page-head"><h1>沒有存取權限</h1><p>管理後台只開放給管理者使用</p><p><a class="btn btn-primary" href="#/" style="margin-top:16px">回到首頁</a></p></div>`;
     return;
   }
   try {
@@ -147,7 +169,8 @@ async function route() {
     const result = await mod.render(main, { params: m.slice(1), query });
     if (id !== renderId) { result?.(); return; }
     cleanup = typeof result === "function" ? result : null;
-    toTop();
+    scrollToY(y);
+    if (y) requestAnimationFrame(() => scrollToY(y));
     pageIn(main);
     const h1 = main.querySelector("h1");
     document.title = h1 ? `${h1.textContent.replace(/\s+/g, " ").trim()} · AI 資源庫` : "AI 工具與 Skill 資源庫";
@@ -160,25 +183,51 @@ async function route() {
 function loginGate() {
   return `<div class="container" style="padding:96px 20px;text-align:center">
     <h1 style="font:600 40px/1.15 var(--font-display);letter-spacing:-0.03em">登入後就能使用</h1>
-    <p style="color:var(--color-ink-2);font-size:17px;margin-top:12px">收藏、我的資源、清單與 AI 推薦都會存在你的帳號，換裝置也找得到。</p>
+    <p style="color:var(--color-ink-2);font-size:17px;margin-top:12px">收藏、我的資源、清單與 AI 推薦都會存在你的帳號，換裝置也找得到</p>
     <button class="btn btn-lg btn-primary" id="gateLogin" style="margin-top:28px">${state.backend.mode === "mock" ? "以示範帳號登入" : "用 Google 登入"}</button>
   </div>`;
 }
 
+/* 首頁與資源詳細頁只需要官方資源：有快取（或內建初始資料）就先畫出來，不等 Firebase SDK 下載完 */
+async function fastFirstPaint() {
+  if (!isFirebaseConfigured) return false;
+  const { path } = currentRoute();
+  if (!isPublicPath(path)) return false;
+  let list = cachedResources();
+  if (!list) {
+    try { list = (await import("../data/seed.js")).SEED_RESOURCES; } catch { return false; }
+  }
+  const id = path.startsWith("/r/") ? decodeURIComponent(path.slice(3)) : "";
+  if (state.backend || (id && !list.some((r) => r.id === id))) return false; // Firebase 已經好了、或快取裡沒有這個資源，就走正常流程
+  setResources(list);
+  await route();
+  return true;
+}
+
+/* Firebase 好了之後重新讀官方資源；和先前畫的資料不同才重畫 */
+async function refreshResources() {
+  const before = JSON.stringify(state.resources);
+  try { await loadResources(true); } catch (e) { console.error(e); return; }
+  const { path } = currentRoute();
+  if (JSON.stringify(state.resources) !== before && isPublicPath(path)) route();
+}
+const isPublicPath = (path) => path === "/" || path.startsWith("/r/");
+
 async function start() {
   initTheme(renderUser);
   watchReveals($("#main"));
+  const painted = fastFirstPaint();
   try {
     await initBackend();
   } catch (e) {
     console.error(e);
-    $("#main").innerHTML = `<div class="container page-head"><h1>無法連線到 Firebase</h1><p>請檢查網路連線與 js/config.js 的設定。（${esc(e.message)}）</p></div>`;
+    $("#main").innerHTML = `<div class="container page-head"><h1>無法連線到 Firebase</h1><p>請檢查網路連線與 js/config.js 的設定，（${esc(e.message)}）</p></div>`;
     return;
   }
   if (state.backend.mode === "mock") {
     const b = $("#setupBanner");
     b.hidden = false;
-    b.textContent = "本機模擬模式：尚未設定 Firebase，資料只存在這個瀏覽器，AI 改用關鍵字比對。設定方式請看 README。";
+    b.textContent = "本機模擬模式：尚未設定 Firebase，資料只存在這個瀏覽器，AI 改用關鍵字比對，設定方式請看 README";
   }
   // 收藏按鈕：全站事件委派
   document.addEventListener("click", (e) => {
@@ -206,17 +255,22 @@ async function start() {
   }, true);
   document.addEventListener("error", (e) => { if (e.target.matches?.("img[data-logo]")) e.target.remove(); }, true);
 
+  const fast = await painted;
+  let firstAuth = true;
   api().auth.onChange(async (user) => {
     const changed = !state.authReady || state.user?.uid !== user?.uid || state.user?.isAdmin !== user?.isAdmin;
     if (state.user?.uid !== user?.uid) state.favoritesLoaded = false;
     state.user = user;
     state.authReady = true;
     try { await loadFavorites(); } catch (e) { console.error(e); }
-    // 身分改變時整頁重畫；否則只通知目前頁面更新
-    if (changed) route();
-    else notify("auth");
+    // 身分改變時整頁重畫；否則只通知目前頁面更新。先用快取畫好的首頁第一次確認身分時不重畫，只更新導覽列和收藏
+    const keep = firstAuth && fast && isPublicPath(currentRoute().path);
+    if (changed && !keep) route();
+    else { if (keep) renderShell(activeNav); notify("auth"); }
+    if (firstAuth && fast) refreshResources();
+    firstAuth = false;
   });
-  if (!state.authReady) route();
+  if (!state.authReady && !fast) route();
 }
 
 start();

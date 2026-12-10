@@ -4,42 +4,62 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>AI 工具與 Skill 資源庫</title>
-  <meta name="description" content="給大學生的 AI 工具與 Skill 範本資源庫。描述你的作業，Gemini 幫你挑好工具、排好步驟。">
+  <meta name="description" content="給大學生的 AI 工具與 Skill 範本資源庫，描述你的作業，Gemini 幫你挑好工具、排好步驟">
   <meta name="theme-color" content="#fbfbfd">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cstyle%3Epath{fill:%231d1d1f}@media (prefers-color-scheme:dark){path{fill:%23f5f5f7}}%3C/style%3E%3Cpath d='M231.65,194.55,198.46,36.75a16,16,0,0,0-19-12.39L132.65,34.42a16.08,16.08,0,0,0-12.3,19l33.19,157.8A16,16,0,0,0,169.16,224a16.25,16.25,0,0,0,3.38-.36l46.81-10.06A16.09,16.09,0,0,0,231.65,194.55ZM136,50.15c0-.06,0-.09,0-.09l46.8-10,3.33,15.87L139.33,66Zm6.62,31.47,46.82-10.05,3.34,15.9L146,97.53Zm6.64,31.57,46.82-10.06,13.3,63.24-46.82,10.06ZM216,197.94l-46.8,10-3.33-15.87L212.67,182,216,197.85C216,197.91,216,197.94,216,197.94ZM104,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16h48a16,16,0,0,0,16-16V48A16,16,0,0,0,104,32ZM56,48h48V64H56Zm0,32h48v96H56Zm48,128H56V192h48v16Z'/%3E%3C/svg%3E">
   <script>try { var t = localStorage.getItem("theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}</script>
-  <link rel="stylesheet" href="css/tokens.css?v=20261211-6">
-  <link rel="stylesheet" href="css/base.css?v=20261211-6">
-  <link rel="stylesheet" href="css/pages.css?v=20261211-6">
+  <link rel="stylesheet" href="css/tokens.css?v=20261211-7">
+  <link rel="stylesheet" href="css/base.css?v=20261211-7">
+  <link rel="stylesheet" href="css/pages.css?v=20261211-7">
   <!-- 版本號：每次改 CSS/JS 後把 v= 的值全部換成新的，避免瀏覽器沿用舊快取 -->
   <script type="importmap">
   {
     "imports": {
-      "./data/seed.js": "./data/seed.js?v=20261211-6",
-      "./js/ai-core.js": "./js/ai-core.js?v=20261211-6",
-      "./js/app.js": "./js/app.js?v=20261211-6",
-      "./js/applinks.js": "./js/applinks.js?v=20261211-6",
-      "./js/backend-firebase.js": "./js/backend-firebase.js?v=20261211-6",
-      "./js/backend-mock.js": "./js/backend-mock.js?v=20261211-6",
-      "./js/catalog.js": "./js/catalog.js?v=20261211-6",
-      "./js/config.js": "./js/config.js?v=20261211-6",
-      "./js/icons.js": "./js/icons.js?v=20261211-6",
-      "./js/motion.js": "./js/motion.js?v=20261211-6",
-      "./js/store.js": "./js/store.js?v=20261211-6",
-      "./js/theme.js": "./js/theme.js?v=20261211-6",
-      "./js/ui.js": "./js/ui.js?v=20261211-6",
-      "./js/util.js": "./js/util.js?v=20261211-6",
-      "./js/views/admin.js": "./js/views/admin.js?v=20261211-6",
-      "./js/views/detail.js": "./js/views/detail.js?v=20261211-6",
-      "./js/views/explore.js": "./js/views/explore.js?v=20261211-6",
-      "./js/views/favorites.js": "./js/views/favorites.js?v=20261211-6",
-      "./js/views/mine.js": "./js/views/mine.js?v=20261211-6",
-      "./js/views/plans.js": "./js/views/plans.js?v=20261211-6",
-      "./js/views/recommend.js": "./js/views/recommend.js?v=20261211-6"
+      "./data/seed.js": "./data/seed.js?v=20261211-7",
+      "./js/ai-core.js": "./js/ai-core.js?v=20261211-7",
+      "./js/app.js": "./js/app.js?v=20261211-7",
+      "./js/applinks.js": "./js/applinks.js?v=20261211-7",
+      "./js/backend-firebase.js": "./js/backend-firebase.js?v=20261211-7",
+      "./js/backend-mock.js": "./js/backend-mock.js?v=20261211-7",
+      "./js/catalog.js": "./js/catalog.js?v=20261211-7",
+      "./js/config.js": "./js/config.js?v=20261211-7",
+      "./js/icons.js": "./js/icons.js?v=20261211-7",
+      "./js/motion.js": "./js/motion.js?v=20261211-7",
+      "./js/store.js": "./js/store.js?v=20261211-7",
+      "./js/theme.js": "./js/theme.js?v=20261211-7",
+      "./js/ui.js": "./js/ui.js?v=20261211-7",
+      "./js/util.js": "./js/util.js?v=20261211-7",
+      "./js/views/admin.js": "./js/views/admin.js?v=20261211-7",
+      "./js/views/detail.js": "./js/views/detail.js?v=20261211-7",
+      "./js/views/explore.js": "./js/views/explore.js?v=20261211-7",
+      "./js/views/favorites.js": "./js/views/favorites.js?v=20261211-7",
+      "./js/views/mine.js": "./js/views/mine.js?v=20261211-7",
+      "./js/views/plans.js": "./js/views/plans.js?v=20261211-7",
+      "./js/views/recommend.js": "./js/views/recommend.js?v=20261211-7"
     }
   }
   </script>
-  <script type="module" src="js/app.js?v=20261211-6"></script>
+  <!-- 提早連線與預先下載：首頁一定會用到的程式和 Firebase SDK 同時下載，不必一層一層等 -->
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
+  <link rel="preconnect" href="https://www.google.com">
+  <link rel="modulepreload" href="js/app.js?v=20261211-7">
+  <link rel="modulepreload" href="js/config.js?v=20261211-7">
+  <link rel="modulepreload" href="js/store.js?v=20261211-7">
+  <link rel="modulepreload" href="js/util.js?v=20261211-7">
+  <link rel="modulepreload" href="js/icons.js?v=20261211-7">
+  <link rel="modulepreload" href="js/catalog.js?v=20261211-7">
+  <link rel="modulepreload" href="js/ui.js?v=20261211-7">
+  <link rel="modulepreload" href="js/theme.js?v=20261211-7">
+  <link rel="modulepreload" href="js/motion.js?v=20261211-7">
+  <link rel="modulepreload" href="js/applinks.js?v=20261211-7">
+  <link rel="modulepreload" href="js/views/explore.js?v=20261211-7">
+  <link rel="modulepreload" href="data/seed.js?v=20261211-7">
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js" crossorigin>
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js" crossorigin>
+  <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js" crossorigin>
+  <script type="module" src="js/app.js?v=20261211-7"></script>
 </head>
 <body>
   <a class="skip-link" href="#main" data-skip>跳到主要內容</a>
@@ -55,11 +75,22 @@
   <nav class="mobile-menu" id="mobileMenu" aria-label="主要導覽" hidden></nav>
   <main id="main" tabindex="-1"></main>
   <footer class="footer">
+    <div class="container footer-notes">
+      <h2>免責聲明</h2>
+      <ol>
+        <li>本站是程式設計期末專案，由學生自行整理，不是任何工具的官方網站，也沒有和任何公司合作或收取費用</li>
+        <li>工具的功能、價格、免費額度與 App 上架地區隨時會變，本站資料可能過時或有誤，使用前請上網到各工具官網或官方商店查證</li>
+        <li>「開啟」會帶你到外部網站、App Store 或 Google Play，下載前請確認開發者是官方，並自行閱讀對方的服務條款與隱私權政策</li>
+        <li>AI 推薦與 AI 整理由 Gemini 自動產生，內容可能不正確或不完整，請自行判斷並上網查證，寫進報告前一定要確認原始來源</li>
+        <li>用 AI 協助作業前，請先確認課程與學校的規定，是否使用與如何使用由你自行負責</li>
+        <li>各工具的名稱、商標與圖示屬於各自的擁有者，本站只用來辨識是哪個工具</li>
+      </ol>
+    </div>
     <div class="container"><div>
-      <span>AI 工具與 Skill 資源庫 · 工具資訊僅供參考，價格與功能以官網為準。</span>
+      <span>AI 工具與 Skill 資源庫 · 資訊僅供參考，請以各工具官網為準</span>
       <span>程式設計期末專案</span>
     </div></div>
   </footer>
-  <noscript><p style="padding:24px;text-align:center">這個網站需要開啟 JavaScript 才能使用。</p></noscript>
+  <noscript><p style="padding:24px;text-align:center">這個網站需要開啟 JavaScript 才能使用</p></noscript>
 </body>
 </html>

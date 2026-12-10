@@ -67,14 +67,14 @@ function drawList() {
   const box = $("#adminList");
   const s = view.section;
   if (s === "admins") {
-    box.innerHTML = `<header class="admin-head"><h1 id="adminTitle">管理者名單</h1><p>管理者身分存在 Firestore 的 admins 集合。</p></header>`;
+    box.innerHTML = `<header class="admin-head"><h1 id="adminTitle">管理者名單</h1><p>管理者身分存在 Firestore 的 admins 集合</p></header>`;
     return;
   }
   if (s === "resources") {
     box.innerHTML = `
       <header class="admin-head">
         <div class="admin-head-row"><h1 id="adminTitle">所有資源</h1><button class="btn btn-sm btn-primary" id="newRes">${icon("plus", "icon-sm")}新增</button></div>
-        <p>所有人都看得到的官方資源。</p>
+        <p>所有人都看得到的官方資源</p>
         <div class="search-box admin-search">${icon("search", "icon-sm")}<label for="adminQ" class="sr-only">搜尋官方資源</label><input id="adminQ" type="search" placeholder="搜尋名稱或標籤" value="${esc(view.q)}"></div>
         ${typeTabs(state.resources)}
       </header>
@@ -87,7 +87,7 @@ function drawList() {
     box.innerHTML = `
       <header class="admin-head">
         <h1 id="adminTitle">${s === "pending" ? "待審核" : "已處理"}</h1>
-        <p>${s === "pending" ? "使用者推薦到官方庫的資源。" : "核准與退回的紀錄。"}</p>
+        <p>${s === "pending" ? "使用者推薦到官方庫的資源" : "核准與退回的紀錄"}</p>
         ${typeTabs(all.map((x) => x.resource || {}))}
       </header>
       ${list.length ? `<ul class="admin-items">${list.map((x) => itemHTML({
@@ -95,7 +95,7 @@ function drawList() {
         meta: `${TYPES[x.resource?.type] || ""} · ${categoryById(x.resource?.category).name} · ${esc(x.ownerName || "使用者")}`,
         when: s === "pending" ? relTime(x.createdAt) : "",
         badge: s === "done" ? (x.status === "approved" ? `<span class="tag tag-success">已核准</span>` : `<span class="tag tag-danger">已退回</span>`) : "",
-      })).join("")}</ul>` : `<div class="admin-empty"><p>${s === "pending" ? "目前沒有待審核的資源。" : "還沒有處理過的紀錄。"}</p>${s === "pending" ? `<button class="btn btn-secondary btn-sm admin-empty-go" data-goto="done">查看已處理</button>` : ""}</div>`}`;
+      })).join("")}</ul>` : `<div class="admin-empty"><p>${s === "pending" ? "目前沒有待審核的資源" : "還沒有處理過的紀錄"}</p>${s === "pending" ? `<button class="btn btn-secondary btn-sm admin-empty-go" data-goto="done">查看已處理</button>` : ""}</div>`}`;
   }
   // 事件委派：清單內容重畫後不必重新綁定
   box.onclick = (e) => {
@@ -118,12 +118,12 @@ function drawList() {
 
 function resourceItemsHTML() {
   if (!state.resources.length) {
-    return `<div class="admin-empty">${emptyHTML({ title: "官方資源庫是空的", text: "先匯入網站內建的 26 個初始資源，再慢慢增修。", action: `<button class="btn btn-primary" id="seedBtn" data-busy-label="匯入中…">${icon("upload", "icon-sm")}匯入初始資源</button>` })}</div>`;
+    return `<div class="admin-empty">${emptyHTML({ title: "官方資源庫是空的", text: "先匯入網站內建的 26 個初始資源，再慢慢增修", action: `<button class="btn btn-primary" id="seedBtn" data-busy-label="匯入中…">${icon("upload", "icon-sm")}匯入初始資源</button>` })}</div>`;
   }
   const list = state.resources.filter((r) => (view.type === "all" || r.type === view.type) && matchesQuery(r, view.q));
   return list.length
     ? `<ul class="admin-items">${list.map((r) => itemHTML({ key: r.id, res: r, meta: `${TYPES[r.type]} · ${categoryById(r.category).name}`, when: r.featured ? "精選" : "" })).join("")}</ul>`
-    : `<p class="admin-empty">沒有符合的資源。</p>`;
+    : `<p class="admin-empty">沒有符合的資源</p>`;
 }
 
 function typeTabs(items) {
@@ -145,7 +145,7 @@ function drawDetail() {
   if (s === "admins") { box.innerHTML = adminsHTML(); $("#copyUid", box).onclick = copyUid; return; }
   if (!view.selected) {
     const empty = s === "pending" && !pending().length;
-    box.innerHTML = `<div class="admin-placeholder">${icon(empty ? "check" : "inbox", "icon-lg")}<p>${empty ? "審核都處理完了。" : "從清單選一個項目查看內容。"}</p>${empty ? `<button class="btn btn-secondary" data-goto="done">查看已處理</button>` : ""}</div>`;
+    box.innerHTML = `<div class="admin-placeholder">${icon(empty ? "check" : "inbox", "icon-lg")}<p>${empty ? "審核都處理完了" : "從清單選一個項目查看內容"}</p>${empty ? `<button class="btn btn-secondary" data-goto="done">查看已處理</button>` : ""}</div>`;
     box.querySelector("[data-goto]")?.addEventListener("click", () => { view.section = "done"; draw(); });
     return;
   }
@@ -172,7 +172,7 @@ function drawDetail() {
   const head = detailHead(r, `${sub.ownerName || "使用者"} 送出於 ${fmtDate(sub.createdAt)}`);
   if (sub.status !== "pending") {
     box.innerHTML = `${head}${factsHTML(r)}
-      <div class="notice ${sub.status === "approved" ? "notice-info" : "notice-danger"}">${icon(sub.status === "approved" ? "check" : "alert", "icon-sm")}<div>${sub.status === "approved" ? `已於 ${fmtDate(sub.reviewedAt)} 核准並加入官方庫。` : `已於 ${fmtDate(sub.reviewedAt)} 退回：${esc(sub.rejectReason || "")}`}</div></div>`;
+      <div class="notice ${sub.status === "approved" ? "notice-info" : "notice-danger"}">${icon(sub.status === "approved" ? "check" : "alert", "icon-sm")}<div>${sub.status === "approved" ? `已於 ${fmtDate(sub.reviewedAt)} 核准並加入官方庫` : `已於 ${fmtDate(sub.reviewedAt)} 退回：${esc(sub.rejectReason || "")}`}</div></div>`;
     return;
   }
   box.innerHTML = `${head}${factsHTML(r)}
@@ -191,7 +191,7 @@ function drawDetail() {
   $("#rejectBtn").onclick = (e) => {
     const text = reason.value.trim();
     if (!text) {
-      $("#reasonErr").textContent = "請寫下退回原因，讓送審者知道怎麼修改。";
+      $("#reasonErr").textContent = "請寫下退回原因，讓送審者知道怎麼修改";
       $("#reasonErr").hidden = false;
       reason.setAttribute("aria-invalid", "true");
       reason.focus();
@@ -220,13 +220,13 @@ function factsHTML(r) {
 
 function adminsHTML() {
   return `
-    <header class="admin-detail-head"><span class="mono mono-skill">${icon("shield")}</span><div><h2>如何新增管理者</h2><p>為了安全，網站本身不能修改管理者名單。</p></div></header>
+    <header class="admin-detail-head"><span class="mono mono-skill">${icon("shield")}</span><div><h2>如何新增管理者</h2><p>為了安全，網站本身不能修改管理者名單</p></div></header>
     <div class="admin-facts admin-steps">
       <ol>
-        <li>請對方先用 Google 登入一次網站。</li>
-        <li>到 Firebase 主控台 → Authentication → 使用者，複製對方的「使用者 UID」。</li>
-        <li>到 Firestore → admins 集合，新增一份文件，文件 ID 填那個 UID（欄位可以只放 name）。</li>
-        <li>對方重新整理網頁，導覽列就會出現「管理後台」。</li>
+        <li>請對方先用 Google 登入一次網站</li>
+        <li>到 Firebase 主控台 → Authentication → 使用者，複製對方的「使用者 UID」</li>
+        <li>到 Firestore → admins 集合，新增一份文件，文件 ID 填那個 UID（欄位可以只放 name）</li>
+        <li>對方重新整理網頁，導覽列就會出現「管理後台」</li>
       </ol>
       <div class="uid-row"><span>你的 UID</span><code>${esc(state.user.uid)}</code><button class="btn btn-sm btn-secondary" id="copyUid">${icon("copy", "icon-sm")}複製</button></div>
     </div>`;
@@ -265,7 +265,7 @@ async function importSeed() {
 }
 
 async function removeResource(r) {
-  const ok = await openDialog({ iconName: "trash", title: `刪除「${r.name}」？`, text: "所有人都會看不到這個資源，收藏它的人也會從收藏中消失。此動作無法復原。", confirm: "刪除", danger: true });
+  const ok = await openDialog({ iconName: "trash", title: `刪除「${r.name}」？`, text: "所有人都會看不到這個資源，收藏它的人也會從收藏中消失，此動作無法復原", confirm: "刪除", danger: true });
   if (!ok) return;
   try {
     await api().resources.remove(r.id);
@@ -310,8 +310,8 @@ function editResource(existing = null) {
     const type = $("#aType", body).value === "skill" ? "skill" : "tool";
     const name = $("#aName", body).value.trim();
     const urlRaw = type === "tool" ? $("#aUrl", body).value.trim() : "";
-    err("aNameErr", name ? "" : "請輸入名稱。");
-    err("aUrlErr", urlRaw && !safeUrl(urlRaw) ? "網址要以 http:// 或 https:// 開頭。" : "");
+    err("aNameErr", name ? "" : "請輸入名稱");
+    err("aUrlErr", urlRaw && !safeUrl(urlRaw) ? "網址要以 http:// 或 https:// 開頭" : "");
     if (!name || (urlRaw && !safeUrl(urlRaw))) return;
     const data = {
       ...r,
