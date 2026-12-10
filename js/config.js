@@ -4,12 +4,12 @@
  * 留空時，網站會以「本機模擬模式」執行（資料存在瀏覽器，AI 改用關鍵字比對），方便開發與展示。
  */
 export const firebaseConfig = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  storageBucket: "",
-  messagingSenderId: "",
-  appId: "",
+  apiKey: "AIzaSyD1jTqraPrKDengDAdgDbthWrQXyUPJkvc",
+  authDomain: "ai-skill-hub-2026.firebaseapp.com",
+  projectId: "ai-skill-hub-2026",
+  storageBucket: "ai-skill-hub-2026.firebasestorage.app",
+  messagingSenderId: "561032492552",
+  appId: "1:561032492552:web:69c44aa27a800f435b03bd",
 };
 
 /* Firebase AI Logic 使用的 Gemini 模型。模型更新或下架時改這裡。 */
