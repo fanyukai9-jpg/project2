@@ -11,10 +11,37 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Serif+TC:wght@600;700&display=swap">
-  <link rel="stylesheet" href="css/tokens.css">
-  <link rel="stylesheet" href="css/base.css">
-  <link rel="stylesheet" href="css/pages.css">
-  <script type="module" src="js/app.js"></script>
+  <link rel="stylesheet" href="css/tokens.css?v=20261210-2">
+  <link rel="stylesheet" href="css/base.css?v=20261210-2">
+  <link rel="stylesheet" href="css/pages.css?v=20261210-2">
+  <!-- 版本號：每次改 CSS/JS 後把 v= 的值全部換成新的，避免瀏覽器沿用舊快取 -->
+  <script type="importmap">
+  {
+    "imports": {
+      "./data/seed.js": "./data/seed.js?v=20261210-2",
+      "./js/ai-core.js": "./js/ai-core.js?v=20261210-2",
+      "./js/app.js": "./js/app.js?v=20261210-2",
+      "./js/backend-firebase.js": "./js/backend-firebase.js?v=20261210-2",
+      "./js/backend-mock.js": "./js/backend-mock.js?v=20261210-2",
+      "./js/catalog.js": "./js/catalog.js?v=20261210-2",
+      "./js/config.js": "./js/config.js?v=20261210-2",
+      "./js/icons.js": "./js/icons.js?v=20261210-2",
+      "./js/motion.js": "./js/motion.js?v=20261210-2",
+      "./js/store.js": "./js/store.js?v=20261210-2",
+      "./js/theme.js": "./js/theme.js?v=20261210-2",
+      "./js/ui.js": "./js/ui.js?v=20261210-2",
+      "./js/util.js": "./js/util.js?v=20261210-2",
+      "./js/views/admin.js": "./js/views/admin.js?v=20261210-2",
+      "./js/views/detail.js": "./js/views/detail.js?v=20261210-2",
+      "./js/views/explore.js": "./js/views/explore.js?v=20261210-2",
+      "./js/views/favorites.js": "./js/views/favorites.js?v=20261210-2",
+      "./js/views/mine.js": "./js/views/mine.js?v=20261210-2",
+      "./js/views/plans.js": "./js/views/plans.js?v=20261210-2",
+      "./js/views/recommend.js": "./js/views/recommend.js?v=20261210-2"
+    }
+  }
+  </script>
+  <script type="module" src="js/app.js?v=20261210-2"></script>
 </head>
 <body>
   <a class="skip-link" href="#main" data-skip>跳到主要內容</a>
