@@ -114,6 +114,12 @@ function renderUser() {
   };
 }
 
+/* 換頁一律回到最上面：不用平滑捲動（Safari 換內容時會中斷平滑捲動，停在半路），內容畫好後再確認一次 */
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+function toTop() {
+  window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+}
+
 async function route() {
   const { path, query } = currentRoute();
   const match = ROUTES.map((r) => ({ r, m: path.match(r.path) })).find((x) => x.m) || { r: ROUTES[0], m: [] };
@@ -123,7 +129,7 @@ async function route() {
   cleanup?.();
   cleanup = null;
   const main = $("#main");
-  window.scrollTo({ top: 0 });
+  toTop();
 
   if (r.auth && !state.authReady) { main.innerHTML = ""; return; }
   if (r.auth && !state.user) {
@@ -141,6 +147,7 @@ async function route() {
     const result = await mod.render(main, { params: m.slice(1), query });
     if (id !== renderId) { result?.(); return; }
     cleanup = typeof result === "function" ? result : null;
+    toTop();
     pageIn(main);
     const h1 = main.querySelector("h1");
     document.title = h1 ? `${h1.textContent.replace(/\s+/g, " ").trim()} · AI 資源庫` : "AI 工具與 Skill 資源庫";
