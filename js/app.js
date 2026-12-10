@@ -114,7 +114,6 @@ async function route() {
 
 function loginGate() {
   return `<div class="container" style="padding:96px 20px;text-align:center">
-    <div class="empty-icon" style="width:64px;height:64px;margin:0 auto 20px;border-radius:18px;background:var(--color-accent-soft);color:var(--color-accent);display:grid;place-items:center">${icon("user", "icon-lg")}</div>
     <h1 style="font:600 40px/1.15 var(--font-display);letter-spacing:-0.03em">登入後就能使用</h1>
     <p style="color:var(--color-ink-2);font-size:17px;margin-top:12px">收藏、我的資源、清單與 AI 推薦都會存在你的帳號，換裝置也找得到。</p>
     <button class="btn btn-lg btn-primary" id="gateLogin" style="margin-top:28px">${state.backend.mode === "mock" ? "以示範帳號登入" : "用 Google 登入"}</button>
