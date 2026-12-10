@@ -1,9 +1,10 @@
 /* F1 資源詳細頁 */
 import { icon } from "../icons.js";
-import { esc, $, monoHTML, catStyle, safeUrl, fmtDate, copyText } from "../util.js";
+import { esc, $, monoHTML, catStyle, fmtDate, copyText } from "../util.js";
 import { categoryById, TYPES } from "../catalog.js";
 import { state, api, loadResources, findResource } from "../store.js";
 import { cardHTML, errorHTML } from "../ui.js";
+import { openLinkHTML } from "../applinks.js";
 
 export async function render(main, { params }) {
   const id = params[0];
@@ -21,14 +22,13 @@ export async function render(main, { params }) {
     return;
   }
   const cat = categoryById(res.category);
-  const url = safeUrl(res.url);
   const fav = state.favorites.has(res.id);
   const related = (res.worksWith || []).map(findResource).filter(Boolean);
   const skillTemplate = res.template ? res.template : "";
 
   main.innerHTML = `
     <div class="subnav"><div class="container subnav-inner"><span class="subnav-title">${esc(res.name)}</span>
-      <div class="subnav-links"><button data-scroll="how">怎麼用</button>${related.length ? '<button data-scroll="related">搭配資源</button>' : ""}${url ? `<a class="btn btn-sm btn-primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">前往官網</a>` : ""}</div></div></div>
+      <div class="subnav-links"><button data-scroll="how">怎麼用</button>${related.length ? '<button data-scroll="related">搭配資源</button>' : ""}${openLinkHTML(res, "btn btn-sm btn-primary")}</div></div></div>
 
     <section class="container detail-hero">
       <div>
@@ -43,7 +43,7 @@ export async function render(main, { params }) {
           ${res.updatedAt ? `<div><dt>更新於</dt><dd>${fmtDate(res.updatedAt)}</dd></div>` : ""}
         </dl>
         <div class="detail-ctas">
-          ${url ? `<a class="btn btn-lg btn-primary" href="${esc(url)}" target="_blank" rel="noopener noreferrer">前往官網 ${icon("ext", "icon-sm")}</a>` : ""}
+          ${openLinkHTML(res, "btn btn-lg btn-primary")}
           ${skillTemplate ? `<button class="btn btn-lg btn-primary" data-copy>${icon("copy", "icon-sm")}複製範本</button>` : ""}
           <button class="btn btn-lg btn-outline fav-pill" data-fav="${esc(res.id)}" data-label aria-pressed="${fav}" aria-label="${fav ? "取消收藏" : "收藏"} ${esc(res.name)}">${icon("star", "icon-sm")}<span>${fav ? "已收藏" : "收藏"}</span></button>
         </div>

@@ -459,3 +459,8 @@ main:has(> .hero-tile) { padding-top: 0; }
   .plan-item { padding: var(--space-5); }
   .mrt-scroll { margin: 0 calc(-1 * var(--space-5)); padding: 0 var(--space-5); }
 }
+
+/* AI 推薦步驟標題列的「開啟」 */
+.step-open { margin-left: auto; min-height: 28px; padding: 0 14px; font-size: 14px; }
+a.logo-tile:hover { text-decoration: none; }
+.st-actions .open-pill { min-height: 36px; font-size: var(--text-sm); }

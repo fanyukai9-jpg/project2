@@ -1,8 +1,9 @@
 /* F1 探索頁（對標 apple.com）：大標題＋工具圖示牆、精選磚塊、依作業類型橫向卡片、所有資源 */
 import { icon } from "../icons.js";
-import { esc, $, $$, debounce, monoHTML, matchesQuery, safeUrl } from "../util.js";
+import { esc, $, $$, debounce, monoHTML, matchesQuery } from "../util.js";
 import { CATEGORIES, categoryById } from "../catalog.js";
 import { state, loadResources, subscribe } from "../store.js";
+import { openLinkHTML, openTarget } from "../applinks.js";
 import { cardHTML, skeletonGrid, emptyHTML, errorHTML, typeTabsHTML } from "../ui.js";
 
 const PAGE = 12;
@@ -121,14 +122,13 @@ function drawFeatured() {
   const featured = state.resources.filter((r) => r.featured).slice(0, 2);
   if (!featured.length) { el.remove(); return; }
   el.innerHTML = featured.map((r, i) => {
-    const url = safeUrl(r.url);
     return `<article class="tile${i === 0 ? " tile-dark" : ""}">
       ${monoHTML(r, "xl")}
       <h2>${esc(r.name)}</h2>
       <p class="tile-sub">${esc(r.tagline || r.desc)}</p>
       <div class="tile-ctas">
         <a class="btn btn-lg btn-primary" href="#/r/${encodeURIComponent(r.id)}" aria-label="進一步了解 ${esc(r.name)}">進一步了解</a>
-        ${url ? `<a class="btn btn-lg btn-outline" href="${esc(url)}" target="_blank" rel="noopener noreferrer" aria-label="前往 ${esc(r.name)} 官網（另開視窗）">前往官網</a>` : ""}
+        ${openLinkHTML(r, "btn btn-lg btn-outline")}
       </div>
       <ol class="tile-shot" aria-label="${esc(r.name)} 使用步驟">
         ${(r.steps || []).slice(0, 4).map((s, n) => `<li class="shot-row step"><span class="shot-num">${n + 1}</span><span>${esc(s)}</span></li>`).join("")}
@@ -172,7 +172,7 @@ function drawLogoWall() {
   const half = Math.ceil(tools.length / 2);
   const row = (list, reverse) => {
     // 每份至少約 2000px 寬，大螢幕也不會出現空白；內容放兩份，捲到一半時無縫接回開頭
-    const once = list.map((r) => `<span class="logo-tile" title="${esc(r.name)}">${monoHTML(r)}</span>`).join("");
+    const once = list.map((r) => { const t = openTarget(r); return `<a class="logo-tile" href="${esc(t.href)}"${t.external ? ' target="_blank" rel="noopener noreferrer"' : ""} tabindex="-1" title="開啟 ${esc(r.name)}">${monoHTML(r)}</a>`; }).join("");
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return `<div class="logo-track"><div class="logo-set">${once}</div></div>`;
     const tiles = once.repeat(Math.max(1, Math.ceil(2000 / (list.length * 104))));
     return `<div class="logo-track${reverse ? " reverse" : ""}"><div class="logo-set">${tiles}</div><div class="logo-set dup">${tiles}</div></div>`;

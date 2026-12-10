@@ -301,3 +301,15 @@ main { flex: 1; }
   .card:hover { transform: none; box-shadow: none; border-color: var(--color-line-2); }
 }
 @keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } }
+
+/* 「開啟」膠囊（App Store 式）：依裝置連到 App 或官網 */
+.open-pill { position: relative; z-index: 2; display: inline-flex; align-items: center; justify-content: center; min-height: 32px; padding: 0 18px; border-radius: var(--radius-pill); background: var(--color-fill); color: var(--color-accent-text); font-size: 15px; font-weight: 600; letter-spacing: 0; white-space: nowrap; transition: background var(--duration-base) var(--ease-out); }
+.open-pill:hover { background: var(--color-fill-hover); text-decoration: none; }
+.open-pill:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.card-open { align-self: flex-end; margin-top: auto; }
+.card:has(.card-open) .tags { display: none; }
+@media (max-width: 600px) {
+  .card:has(.card-open) { grid-template-columns: 40px 1fr auto; }
+  .card-open { grid-column: 3; grid-row: 1 / span 2; align-self: center; margin: 0; padding: 0 16px; }
+  .card:has(.card-open) .fav-btn { top: 6px; right: 6px; }
+}
