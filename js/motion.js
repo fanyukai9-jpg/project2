@@ -5,8 +5,9 @@
  * 捲動視差與精選區放大寫在 CSS（animation-timeline），由瀏覽器處理，不佔用 JavaScript。
  * 系統開啟「減少動態效果」時全部不執行。 */
 
+/* 可左右滑的列（分類膠囊、使用情境卡）不做淡入：在捲動容器裡位移會被裁掉，看起來像被切一半 */
 const REVEAL = [
-  ".section-title", ".page-head", ".grid > .card", ".cats .cat", ".use", ".steps li",
+  ".section-title", ".page-head", ".grid > .card", ".steps li",
   ".rec-how li", ".plan-item", ".mine-list", ".plan-card", ".side-card", ".how-sub",
   ".detail-visual", ".empty", ".logo-wall",
 ].join(",");
