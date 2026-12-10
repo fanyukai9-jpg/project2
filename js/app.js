@@ -1,7 +1,7 @@
 /* 程式進入點：載入後端、畫導覽列、依網址切換頁面 */
 import { icon, LOGO } from "./icons.js";
 import { esc, $, toast, errorMessage } from "./util.js";
-import { state, initBackend, api, loadFavorites, loadResources, setResources, cachedResources, notify } from "./store.js";
+import { state, initBackend, api, loadFavorites, loadResources, setResources, cachedResources, notify, clearMineCache } from "./store.js";
 import { isFirebaseConfigured } from "./config.js";
 import { toggleFavorite, requireLogin } from "./ui.js";
 import { initTheme, themeButtonHTML, bindThemeButton, toggleTheme, isDark } from "./theme.js";
@@ -153,7 +153,12 @@ async function route() {
   const y = targetScroll();
   scrollToY(0);
 
-  if (r.auth && !state.authReady) { main.innerHTML = ""; return; }
+  if (r.auth && !state.authReady) {
+    // 還在確認登入身分：先放骨架，頁面程式也先下載；有上次的資料就先畫出來
+    main.innerHTML = `<div class="container"><div class="skeleton" style="height:320px;margin-top:96px"></div></div>`;
+    import(`./views/${r.view}.js`).then((mod) => { if (id === renderId && !state.authReady) mod.preview?.(main); }).catch(() => {});
+    return;
+  }
   if (r.auth && !state.user) {
     main.innerHTML = loginGate();
     $("#gateLogin", main).onclick = () => requireLogin("登入後才能使用這個頁面");
@@ -192,7 +197,7 @@ function loginGate() {
 async function fastFirstPaint() {
   if (!isFirebaseConfigured) return false;
   const { path } = currentRoute();
-  if (!isPublicPath(path)) return false;
+  if (!isPublicPath(path)) { route(); return false; } // 需要登入的頁面：先放骨架（我的資源有快取就先畫），不等 SDK
   let list = cachedResources();
   if (!list) {
     try { list = (await import("../data/seed.js")).SEED_RESOURCES; } catch { return false; }
@@ -211,6 +216,7 @@ async function refreshResources() {
   const { path } = currentRoute();
   if (JSON.stringify(state.resources) !== before && isPublicPath(path)) route();
 }
+const NO_FAV = /^\/(mine|plans|admin)$/;
 const isPublicPath = (path) => path === "/" || path.startsWith("/r/");
 
 async function start() {
@@ -262,7 +268,11 @@ async function start() {
     if (state.user?.uid !== user?.uid) state.favoritesLoaded = false;
     state.user = user;
     state.authReady = true;
-    try { await loadFavorites(); } catch (e) { console.error(e); }
+    if (!user) clearMineCache();
+    // 我的資源、清單、管理後台用不到收藏，不必等收藏讀完才畫頁面
+    const favs = loadFavorites().catch((e) => console.error(e));
+    if (NO_FAV.test(currentRoute().path)) favs.then(() => notify("favorites"));
+    else await favs;
     // 身分改變時整頁重畫；否則只通知目前頁面更新。先用快取畫好的首頁第一次確認身分時不重畫，只更新導覽列和收藏
     const keep = firstAuth && fast && isPublicPath(currentRoute().path);
     if (changed && !keep) route();
