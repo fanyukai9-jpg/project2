@@ -71,7 +71,7 @@
   .uses { grid-template-columns: 1fr; }
   .how { grid-template-columns: 1fr; gap: var(--space-6); padding-top: var(--space-16); }
   .subnav-links button { display: none; }
-  .subnav { position: relative; top: 0; }
+  .subnav { display: none; }
 }
 
 /* ---------- AI 推薦 ---------- */

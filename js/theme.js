@@ -18,14 +18,18 @@ export function themeButtonHTML() {
   return `<button class="icon-btn theme-btn" id="themeBtn" aria-label="${dark ? "切換成淺色模式" : "切換成深色模式"}" title="${dark ? "淺色模式" : "深色模式"}">${icon(dark ? "sun" : "moon", "icon-sm")}</button>`;
 }
 
+export function toggleTheme() {
+  const next = isDark() ? "light" : "dark";
+  const system = media.matches ? "dark" : "light";
+  try { next === system ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, next); } catch {}
+  apply(next === system ? null : next);
+}
+
 export function bindThemeButton(onChange) {
   const btn = document.getElementById("themeBtn");
   if (!btn) return;
   btn.onclick = () => {
-    const next = isDark() ? "light" : "dark";
-    const system = media.matches ? "dark" : "light";
-    try { next === system ? localStorage.removeItem(KEY) : localStorage.setItem(KEY, next); } catch {}
-    apply(next === system ? null : next);
+    toggleTheme();
     onChange?.();
     document.getElementById("themeBtn")?.focus();
   };

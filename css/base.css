@@ -206,17 +206,19 @@ main { flex: 1; }
 
 @media (max-width: 900px) {
   .gnav-links { display: none; }
-  /* 像 apple.com：導覽列只在頁面頂端，往下捲就捲走；沒有底部列 */
-  .gnav { position: relative; }
-  .gnav-inner { gap: var(--space-2); }
-  .menu-toggle { display: grid; place-items: center; width: 40px; height: 40px; margin-right: -8px; color: var(--color-ink); }
-  .menu-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
-  .mobile-menu:not([hidden]) { display: flex; flex-direction: column; position: fixed; inset: var(--nav-height) 0 0; z-index: 60; overflow-y: auto; background: var(--color-bg); padding: var(--space-6) var(--space-8) var(--space-10); animation: menu-in var(--duration-base) var(--ease-out); }
+  /* 手機版：上下都沒有導覽列，只留右上角一個不起眼的選單鈕 */
+  .gnav { display: none; }
+  .menu-toggle { display: grid; place-items: center; position: fixed; z-index: 70; top: calc(env(safe-area-inset-top) + 6px); right: 8px; width: 44px; height: 44px; color: #fff; mix-blend-mode: difference; opacity: 0.6; }
+  .menu-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+  .menu-toggle[aria-expanded="true"] { opacity: 1; }
+  .mobile-menu:not([hidden]) { display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: var(--color-bg); padding: calc(env(safe-area-inset-top) + 72px) var(--space-8) var(--space-10); animation: menu-in var(--duration-base) var(--ease-out); }
   .mobile-menu a { font: 600 28px/1.25 var(--font-display); letter-spacing: -0.01em; color: var(--color-ink); padding: 8px 0; }
   .mobile-menu a:hover { text-decoration: none; }
   .mobile-menu a[aria-current="page"] { color: var(--color-muted); }
+  .mobile-menu-foot { margin-top: var(--space-8); display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 15px; color: var(--color-ink-2); }
+  .mobile-menu-foot p { font-size: 13px; color: var(--color-muted); margin-bottom: var(--space-2); }
+  .mobile-menu-foot button { padding: 8px 0; color: var(--color-ink-2); }
   .menu-open, .menu-open body { overflow: hidden; }
-  .menu-open .gnav { position: fixed; left: 0; right: 0; top: 0; z-index: 61; }
   .page-head h1, .section-title { font-size: var(--text-3xl); }
   .section-title span { display: block; }
   .sheet-head, .sheet-body, .sheet-foot { padding-left: var(--space-5); padding-right: var(--space-5); }
