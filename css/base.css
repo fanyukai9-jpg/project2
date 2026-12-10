@@ -56,7 +56,7 @@ main { flex: 1; }
 .menu a:hover, .menu button:hover { background: var(--color-bg-alt); text-decoration: none; }
 
 /* 手機底部分頁列 */
-.tabbar { display: none; }
+.menu-toggle, .mobile-menu { display: none; }
 
 /* 按鈕 */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 var(--space-5); border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: 500; white-space: nowrap; transition: background var(--duration-fast), color var(--duration-fast), box-shadow var(--duration-fast), transform var(--duration-fast); user-select: none; }
@@ -206,13 +206,17 @@ main { flex: 1; }
 
 @media (max-width: 900px) {
   .gnav-links { display: none; }
-  .tabbar { display: flex; position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; height: calc(var(--tabbar-height) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); background: var(--color-nav-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--color-line-2); }
-  .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11px; color: var(--color-muted); }
-  .tabbar a:hover { text-decoration: none; }
-  .tabbar a .icon { width: 24px; height: 24px; }
-  .tabbar a[aria-current="page"] { color: var(--color-accent-text); }
-  .footer { padding-bottom: calc(var(--space-8) + var(--tabbar-height) + env(safe-area-inset-bottom)); }
-  .toast-region { bottom: calc(var(--tabbar-height) + var(--space-4)); }
+  /* 像 apple.com：導覽列只在頁面頂端，往下捲就捲走；沒有底部列 */
+  .gnav { position: relative; }
+  .gnav-inner { gap: var(--space-2); }
+  .menu-toggle { display: grid; place-items: center; width: 40px; height: 40px; margin-right: -8px; color: var(--color-ink); }
+  .menu-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .mobile-menu:not([hidden]) { display: flex; flex-direction: column; position: fixed; inset: var(--nav-height) 0 0; z-index: 60; overflow-y: auto; background: var(--color-bg); padding: var(--space-6) var(--space-8) var(--space-10); animation: menu-in var(--duration-base) var(--ease-out); }
+  .mobile-menu a { font: 600 28px/1.25 var(--font-display); letter-spacing: -0.01em; color: var(--color-ink); padding: 8px 0; }
+  .mobile-menu a:hover { text-decoration: none; }
+  .mobile-menu a[aria-current="page"] { color: var(--color-muted); }
+  .menu-open, .menu-open body { overflow: hidden; }
+  .menu-open .gnav { position: fixed; left: 0; right: 0; top: 0; z-index: 61; }
   .page-head h1, .section-title { font-size: var(--text-3xl); }
   .section-title span { display: block; }
   .sheet-head, .sheet-body, .sheet-foot { padding-left: var(--space-5); padding-right: var(--space-5); }
@@ -294,3 +298,4 @@ main { flex: 1; }
 @media (hover: none) {
   .card:hover { transform: none; box-shadow: none; border-color: var(--color-line-2); }
 }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } }

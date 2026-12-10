@@ -103,7 +103,6 @@
   /* 版面 */
   --container: 1080px;
   --nav-height: 48px;
-  --tabbar-height: 64px;
 
   /* 動態 */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);

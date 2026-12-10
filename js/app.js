@@ -16,11 +16,11 @@ const ROUTES = [
   { path: /^\/admin$/, view: "admin", nav: "admin", auth: true, admin: true },
 ];
 const NAV = [
-  { id: "explore", href: "#/", label: "探索", icon: "home" },
-  { id: "ai", href: "#/ai", label: "AI 推薦", icon: "chat" },
-  { id: "favorites", href: "#/favorites", label: "我的收藏", short: "收藏", icon: "star" },
-  { id: "mine", href: "#/mine", label: "我的資源", short: "資源", icon: "folder" },
-  { id: "plans", href: "#/plans", label: "我的清單", short: "清單", icon: "list" },
+  { id: "explore", href: "#/", label: "探索" },
+  { id: "ai", href: "#/ai", label: "AI 推薦" },
+  { id: "favorites", href: "#/favorites", label: "我的收藏" },
+  { id: "mine", href: "#/mine", label: "我的資源" },
+  { id: "plans", href: "#/plans", label: "我的清單" },
 ];
 
 let cleanup = null;
@@ -34,10 +34,24 @@ function currentRoute() {
 
 function renderShell(active) {
   $("#brand").innerHTML = `${LOGO}<span>AI 資源庫</span>`;
-  const links = [...NAV, ...(state.user?.isAdmin ? [{ id: "admin", href: "#/admin", label: "管理後台", icon: "shield" }] : [])];
+  const links = [...NAV, ...(state.user?.isAdmin ? [{ id: "admin", href: "#/admin", label: "管理後台" }] : [])];
   $("#navLinks").innerHTML = links.map((n) => `<a href="${n.href}" ${n.id === active ? 'aria-current="page"' : ""}>${n.label}</a>`).join("");
-  $("#tabbar").innerHTML = NAV.map((n) => `<a href="${n.href}" ${n.id === active ? 'aria-current="page"' : ""}>${icon(n.icon)}<span>${n.short || n.label}</span></a>`).join("");
+  $("#mobileMenu").innerHTML = links.map((n) => `<a href="${n.href}" ${n.id === active ? 'aria-current="page"' : ""}>${n.label}</a>`).join("");
+  setMobileMenu(false);
   renderUser();
+}
+
+/* 手機版：像 apple.com 一樣，右上角按鈕打開全螢幕大字選單（沒有底部列） */
+const BURGER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16"/></svg>';
+const CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
+function setMobileMenu(open) {
+  const btn = $("#menuToggle"), menu = $("#mobileMenu");
+  menu.hidden = !open;
+  btn.setAttribute("aria-expanded", String(open));
+  btn.setAttribute("aria-label", open ? "關閉選單" : "開啟選單");
+  btn.innerHTML = open ? CLOSE : BURGER;
+  document.documentElement.classList.toggle("menu-open", open);
+  if (open) menu.querySelector("a")?.focus();
 }
 
 function renderUser() {
@@ -147,6 +161,11 @@ async function start() {
     if (menu && !menu.hidden && !e.target.closest(".user-menu")) { menu.hidden = true; $("#userBtn")?.setAttribute("aria-expanded", "false"); }
   });
   window.addEventListener("hashchange", route);
+  $("#menuToggle").onclick = () => setMobileMenu($("#mobileMenu").hidden);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && !$("#mobileMenu").hidden) { setMobileMenu(false); $("#menuToggle").focus(); }
+  });
+  matchMedia("(min-width: 901px)").addEventListener("change", (e) => { if (e.matches) setMobileMenu(false); });
   // 官方圖示：載入成功才顯示；失敗或只拿到預設的 16px 小圖就退回字母方塊
   document.addEventListener("load", (e) => {
     const img = e.target;
