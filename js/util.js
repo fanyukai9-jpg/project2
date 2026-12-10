@@ -59,15 +59,26 @@ export function monoHTML(res, size = "") {
   const letter = [...name.trim()][0] || "?";
   const n = [...String(res.id || res.name)].reduce((a, c) => a + c.charCodeAt(0), 0) % GRADS;
   const logo = logoUrl(res.url);
-  return `<span class="${cls} g${n}" aria-hidden="true">${esc(letter.toUpperCase())}${logo ? `<img class="logo" src="${esc(logo)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-logo>` : ""}</span>`;
+  const local = logo.startsWith("icons/");
+  const img = logo ? `<img class="logo" src="${esc(logo)}" alt="" ${local ? "" : 'loading="lazy" '}decoding="async" referrerpolicy="no-referrer"${local ? "" : " data-logo"}>` : "";
+  return `<span class="${cls} g${n}${local ? " has-logo" : ""}" aria-hidden="true">${esc(letter.toUpperCase())}${img}</span>`;
 }
 
-/* 官方圖示：由 Google 圖示服務依網域取得（只送出網域名稱）
+/* 官方圖示：內建工具的圖示已存在 icons/ 資料夾（網站自己的檔案，一進來就顯示）
+   其他網域才向 Google 圖示服務取得（只送出網域名稱）
    載入失敗或只拿到預設小圖時，app.js 會移除圖片，退回字母方塊 */
+const LOCAL_LOGOS = {
+  "aistudio.google.com": "png", "chatgpt.com": "png", "claude.ai": "png", "consensus.app": "png",
+  "elicit.com": "png", "gamma.app": "jpg", "gemini.google.com": "png", "github.com": "png",
+  "notebooklm.google.com": "png", "quizlet.com": "png", "www.canva.com": "jpg", "www.capcut.com": "png",
+  "www.deepl.com": "png", "www.descript.com": "png", "www.grammarly.com": "png", "www.napkin.ai": "png",
+  "www.notion.com": "png", "www.perplexity.ai": "png",
+};
 export function logoUrl(url) {
   const safe = safeUrl(url);
   if (!safe) return "";
   const host = new URL(safe).hostname;
+  if (Object.hasOwn(LOCAL_LOGOS, host)) return `icons/${host}.${LOCAL_LOGOS[host]}?v=1`;
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;
 }
 
