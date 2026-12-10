@@ -29,7 +29,7 @@ export async function render(main, { query } = {}) {
 
   main.innerHTML = `
     <section class="rec-hero container">
-      <h1>說說你要完成什麼。</h1>
+      <h1>說說你要完成什麼</h1>
       <p class="hero-lead">Gemini 會從資源庫挑出適合的工具，排成你可以照著做的步驟。</p>
       <form class="composer" id="composer">
         <label for="need" class="sr-only">描述你的任務</label>

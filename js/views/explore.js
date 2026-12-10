@@ -11,7 +11,7 @@ const view = { cat: "all", type: "all", q: "", shown: PAGE };
 export async function render(main) {
   main.innerHTML = `
     <section class="tile hero-tile">
-      <h1>對的 AI 工具，<br>一問就找到。</h1>
+      <h1>對的 AI 工具<br>一問就找到</h1>
       <p class="tile-sub">收錄大學生最常用的工具與範本。</p>
       <div class="tile-ctas">
         <a class="btn btn-lg btn-primary" href="#/ai">開始 AI 推薦</a>
@@ -23,13 +23,13 @@ export async function render(main) {
     <section class="tile-grid" id="featured" aria-label="本週精選"></section>
 
     <section class="type-row" id="typeRow" aria-labelledby="typeTitle">
-      <h2 class="container row-title" id="typeTitle">依作業類型找。<span>每一類都替你挑好了。</span></h2>
+      <h2 class="container row-title" id="typeTitle">依作業類型找 <span>每一類都替你挑好了</span></h2>
       <div class="type-scroll" id="typeScroll"></div>
     </section>
 
     <section class="container all" id="all">
       <div class="all-head">
-        <h2 class="row-title" id="allTitle">所有資源。</h2>
+        <h2 class="row-title" id="allTitle">所有資源</h2>
         <div class="all-tools">
           <div class="search-box">
             ${icon("search", "icon-sm")}
@@ -148,9 +148,19 @@ function drawTypes() {
       <small>${items.length} 項</small>
       <strong>${esc(c.name)}</strong>
       <span class="type-names">${items.slice(0, 3).map((r) => esc(r.name)).join("、")}</span>
-      <span class="type-icons">${items.slice(0, 4).map((r) => monoHTML(r)).join("")}</span>
+      ${deviceArt(c.id, items)}
     </button>`;
   }).join("");
+}
+
+/* 類型卡片下半部的商品圖：筆電＋手機，螢幕裡放這一類的工具圖示（只用 AI 工具，避免範本圖示重複） */
+function deviceArt(catId, items) {
+  const tools = items.filter((r) => r.type === "tool");
+  const icons = (tools.length ? tools : items).slice(0, 4);
+  return `<span class="type-art" style="--g:var(--cat-${catId})" aria-hidden="true">
+    <span class="laptop"><span class="laptop-screen"><span>${icons.map((r) => monoHTML(r)).join("")}</span></span><span class="laptop-base"></span></span>
+    <span class="phone"><span>${monoHTML(icons[0])}</span></span>
+  </span>`;
 }
 
 /* 工具圖示牆：兩排官方圖示反方向緩慢捲動（純裝飾，報讀器略過） */
@@ -182,7 +192,7 @@ function drawResults() {
   if (!box || !state.resourcesLoaded) return;
   const list = filtered();
   const title = $("#allTitle");
-  title.textContent = view.q ? `「${view.q}」的結果。` : view.cat === "all" ? "所有資源。" : `${categoryById(view.cat).name}。`;
+  title.textContent = view.q ? `「${view.q}」的結果` : view.cat === "all" ? "所有資源" : categoryById(view.cat).name;
   $("#meta").textContent = `共 ${list.length} 項`;
   if (!list.length) {
     box.innerHTML = emptyHTML({

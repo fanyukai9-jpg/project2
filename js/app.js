@@ -3,7 +3,7 @@ import { icon, LOGO } from "./icons.js";
 import { esc, $, toast, errorMessage } from "./util.js";
 import { state, initBackend, api, loadFavorites, notify } from "./store.js";
 import { toggleFavorite, requireLogin } from "./ui.js";
-import { initTheme, themeButtonHTML, bindThemeButton } from "./theme.js";
+import { initTheme, themeButtonHTML, bindThemeButton, toggleTheme, isDark } from "./theme.js";
 import { watchReveals, pageIn } from "./motion.js";
 
 const ROUTES = [
@@ -36,12 +36,35 @@ function renderShell(active) {
   $("#brand").innerHTML = `${LOGO}<span>AI 資源庫</span>`;
   const links = [...NAV, ...(state.user?.isAdmin ? [{ id: "admin", href: "#/admin", label: "管理後台" }] : [])];
   $("#navLinks").innerHTML = links.map((n) => `<a href="${n.href}" ${n.id === active ? 'aria-current="page"' : ""}>${n.label}</a>`).join("");
-  $("#mobileMenu").innerHTML = links.map((n) => `<a href="${n.href}" ${n.id === active ? 'aria-current="page"' : ""}>${n.label}</a>`).join("");
+  activeNav = active;
   setMobileMenu(false);
   renderUser();
 }
 
-/* 手機版：像 apple.com 一樣，右上角按鈕打開全螢幕大字選單（沒有底部列） */
+/* 手機版選單內容：頁面連結＋帳號、深淺色、登入登出（手機上沒有導覽列，這些都放在選單裡） */
+let activeNav = "";
+function drawMobileMenu() {
+  const menu = $("#mobileMenu");
+  const u = state.user;
+  const links = [...NAV, ...(u?.isAdmin ? [{ id: "admin", href: "#/admin", label: "管理後台" }] : [])];
+  menu.innerHTML = `
+    ${links.map((n) => `<a href="${n.href}" ${n.id === activeNav ? 'aria-current="page"' : ""}>${n.label}</a>`).join("")}
+    <div class="mobile-menu-foot">
+      ${u ? `<p>${esc(u.name)}${u.email ? ` · ${esc(u.email)}` : ""}</p>` : ""}
+      <button type="button" data-mm="theme">${isDark() ? "切換成淺色模式" : "切換成深色模式"}</button>
+      ${state.authReady ? `<button type="button" data-mm="${u ? "logout" : "login"}">${u ? "登出" : state.backend.mode === "mock" ? "登入（示範）" : "用 Google 登入"}</button>` : ""}
+    </div>`;
+  menu.querySelector('[data-mm="theme"]').onclick = () => { toggleTheme(); renderUser(); };
+  const auth = menu.querySelector('[data-mm="login"], [data-mm="logout"]');
+  if (auth) auth.onclick = async () => {
+    setMobileMenu(false);
+    try {
+      if (u) { await api().auth.signOut(); toast("已登出"); } else await api().auth.signIn();
+    } catch (e) { toast(errorMessage(e), { error: true }); }
+  };
+}
+
+/* 手機版：上下都沒有導覽列，只有右上角一個不起眼的選單鈕，點了打開全螢幕大字選單 */
 const BURGER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h16M4 15h16"/></svg>';
 const CLOSE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>';
 function setMobileMenu(open) {
@@ -55,6 +78,7 @@ function setMobileMenu(open) {
 }
 
 function renderUser() {
+  drawMobileMenu();
   const box = $("#navRight");
   if (!state.authReady) { box.innerHTML = themeButtonHTML(); bindThemeButton(renderUser); return; }
   const u = state.user;
