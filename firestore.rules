@@ -1,0 +1,88 @@
+rules_version = '2';
+
+// AI 工具與 Skill 資源庫：Firestore 存取規則
+// 三種身分：訪客（未登入）、會員（已登入）、管理者（uid 在 admins 集合裡）
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && exists(/databases/$(db)/documents/admins/$(request.auth.uid));
+    }
+    function isOwner(uid) { return signedIn() && request.auth.uid == uid; }
+    function data() { return request.resource.data; }
+
+    function str(v, max) { return v is string && v.size() <= max; }
+    function optStr(m, key, max) { return !(key in m) || str(m[key], max); }
+    function tagList(v) { return v is list && v.size() <= 8; }
+    function optTags(m) { return !('tags' in m) || tagList(m.tags); }
+
+    // 一筆資源（私人資源與送審內容共用的欄位檢查）
+    function validResource(m) {
+      return m.keys().hasOnly(['type', 'name', 'desc', 'category', 'tags', 'url', 'template', 'createdAt', 'updatedAt'])
+        && m.type in ['tool', 'skill']
+        && str(m.name, 40) && m.name.size() > 0
+        && optStr(m, 'desc', 200)
+        && optStr(m, 'category', 20)
+        && optStr(m, 'url', 500)
+        && optStr(m, 'template', 4000)
+        && optTags(m);
+    }
+
+    // 官方資源：所有人可讀，只有管理者可寫
+    match /resources/{id} {
+      allow read: if true;
+      allow create, update: if isAdmin() && str(data().name, 40) && data().type in ['tool', 'skill'];
+      allow delete: if isAdmin();
+    }
+
+    // 會員自己的資料：只有本人讀寫
+    match /users/{uid} {
+      match /favorites/{resourceId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && data().keys().hasOnly(['resourceId', 'tags', 'createdAt'])
+          && data().resourceId == resourceId
+          && tagList(data().tags);
+      }
+      match /myResources/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validResource(data());
+      }
+      match /plans/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && data().keys().hasOnly(['title', 'need', 'summary', 'steps', 'createdAt', 'updatedAt'])
+          && str(data().title, 40)
+          && optStr(data(), 'need', 500)
+          && optStr(data(), 'summary', 400)
+          && data().steps is list && data().steps.size() <= 8;
+      }
+    }
+
+    // 送審：會員只能用自己的身分送出「待審核」，不能自己改狀態
+    match /submissions/{id} {
+      allow create: if signedIn()
+        && data().keys().hasOnly(['ownerUid', 'ownerName', 'sourceId', 'resource', 'status', 'createdAt'])
+        && data().ownerUid == request.auth.uid
+        && data().status == 'pending'
+        && data().createdAt == request.time
+        && str(data().ownerName, 60)
+        && str(data().sourceId, 60)
+        && data().resource is map && validResource(data().resource);
+      allow read: if isAdmin() || (signedIn() && resource.data.ownerUid == request.auth.uid);
+      // 管理者只能改審核相關欄位，不能竄改送審者與內容
+      allow update: if isAdmin()
+        && data().diff(resource.data).affectedKeys().hasOnly(['status', 'rejectReason', 'reviewedAt', 'resourceId'])
+        && data().status in ['approved', 'rejected']
+        && (data().status != 'rejected' || (str(data().rejectReason, 200) && data().rejectReason.size() > 0));
+      allow delete: if isAdmin();
+    }
+
+    // 管理者名單：本人可確認自己是不是管理者；任何人都不能從網站修改
+    match /admins/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+    }
+  }
+}
