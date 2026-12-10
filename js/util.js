@@ -1,0 +1,111 @@
+import { icon } from "./icons.js";
+import { categoryById, TYPES } from "./catalog.js";
+
+/* 所有使用者或 AI 產生的文字都要先跳脫再放進 HTML，避免 XSS */
+export function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+/* 只允許 http(s) 連結，避免 javascript: 等危險網址 */
+export function safeUrl(url) {
+  try {
+    const u = new URL(String(url || "").trim());
+    return u.protocol === "https:" || u.protocol === "http:" ? u.href : "";
+  } catch {
+    return "";
+  }
+}
+
+export const $ = (sel, root = document) => root.querySelector(sel);
+export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+
+export function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+}
+
+export function fmtDate(ms) {
+  if (!ms) return "";
+  return new Date(ms).toLocaleDateString("zh-TW", { month: "long", day: "numeric" });
+}
+
+export function relTime(ms) {
+  if (!ms) return "";
+  const diff = Date.now() - ms;
+  const h = Math.floor(diff / 3600000);
+  if (h < 1) return "剛剛";
+  if (h < 24) return `${h} 小時前`;
+  if (h < 48) return "昨天";
+  return fmtDate(ms);
+}
+
+const GRADS = 8;
+export function monoHTML(res, size = "") {
+  const cls = size ? `mono mono-${size}` : "mono";
+  if (res.type === "skill") return `<span class="${cls} mono-skill" aria-hidden="true">${icon(categoryById(res.category).icon)}</span>`;
+  const name = String(res.name || "?").replace(/^(Google|GitHub|Microsoft)\s+/i, "");
+  const letter = [...name.trim()][0] || "?";
+  const n = [...String(res.id || res.name)].reduce((a, c) => a + c.charCodeAt(0), 0) % GRADS;
+  return `<span class="${cls} g${n}" aria-hidden="true">${esc(letter.toUpperCase())}</span>`;
+}
+
+export function kindHTML(res) {
+  const extra = res.type === "skill" ? "可一鍵複製" : res.price || "";
+  return `<div class="kind ${res.type === "skill" ? "skill" : ""}">${TYPES[res.type] || ""}${extra ? " · " + esc(extra) : ""}</div>`;
+}
+
+/* 提示訊息 */
+export function toast(message, { error = false } = {}) {
+  let region = $(".toast-region");
+  if (!region) {
+    region = document.createElement("div");
+    region.className = "toast-region";
+    region.setAttribute("role", "status");
+    region.setAttribute("aria-live", "polite");
+    document.body.append(region);
+  }
+  const el = document.createElement("div");
+  el.className = "toast" + (error ? " error" : "");
+  el.innerHTML = (error ? icon("alert", "icon-sm") : icon("check", "icon-sm")) + `<span>${esc(message)}</span>`;
+  region.append(el);
+  setTimeout(() => el.remove(), 2800);
+}
+
+/* 讓按鈕在非同步動作期間顯示載入中並停用 */
+export async function withBusy(button, task) {
+  if (!button) return task();
+  const original = button.innerHTML;
+  button.disabled = true;
+  button.setAttribute("aria-busy", "true");
+  button.innerHTML = `<span class="spinner" aria-hidden="true"></span>${button.dataset.busyLabel ? `<span>${esc(button.dataset.busyLabel)}</span>` : ""}`;
+  try {
+    return await task();
+  } finally {
+    if (button.isConnected) {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      button.innerHTML = original;
+    }
+  }
+}
+
+export function errorMessage(err) {
+  const code = err?.code || "";
+  const map = {
+    "permission-denied": "你沒有權限進行這個操作。",
+    "unavailable": "目前無法連線，請檢查網路後再試一次。",
+    "auth/popup-blocked": "瀏覽器擋住了登入視窗，請允許彈出視窗後再試一次。",
+    "auth/unauthorized-domain": "這個網址還沒加入 Firebase 的已授權網域。",
+    "auth/network-request-failed": "網路連線失敗，請稍後再試。",
+  };
+  return map[code] || map[code.replace("firestore/", "")] || err?.message || "發生錯誤，請稍後再試。";
+}
+
+export function debounce(fn, ms = 200) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+
+export function normalizeTags(input) {
+  const list = Array.isArray(input) ? input : String(input || "").split(/[,，、\s]+/);
+  return [...new Set(list.map((t) => String(t).replace(/^#/, "").trim()).filter(Boolean))].slice(0, 8).map((t) => t.slice(0, 20));
+}
