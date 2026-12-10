@@ -28,6 +28,8 @@
 .feature > p { font-size: var(--text-xl); margin-top: 10px; color: var(--color-ink-2); }
 .feature.dark > p { color: #a1a1a6; }
 .feature.dark .btn-link { color: #2997ff; }
+.feature.dark .btn-outline { border-color: #2997ff; color: #2997ff; }
+.feature.dark .btn-outline:hover { background: rgba(41,151,255,.14); }
 .feature-ctas { display: flex; gap: var(--space-5); justify-content: center; align-items: center; margin-top: var(--space-5); }
 .feature-shot { margin-top: auto; width: min(560px, 100%); background: var(--color-surface); border-radius: 22px 22px 0 0; box-shadow: 0 -2px 30px rgba(0, 0, 0, 0.08); padding: 22px 24px 30px; text-align: left; transform: translateY(24px); }
 .feature.dark .feature-shot { background: #1c1c1e; border: 1px solid #2c2c2e; box-shadow: none; }
