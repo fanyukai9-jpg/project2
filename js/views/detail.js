@@ -1,6 +1,6 @@
 /* F1 資源詳細頁 */
 import { icon } from "../icons.js";
-import { esc, $, monoHTML, safeUrl, fmtDate, copyText } from "../util.js";
+import { esc, $, monoHTML, catStyle, safeUrl, fmtDate, copyText } from "../util.js";
 import { categoryById, TYPES } from "../catalog.js";
 import { state, api, loadResources, findResource } from "../store.js";
 import { cardHTML, errorHTML } from "../ui.js";
@@ -49,7 +49,7 @@ export async function render(main, { params }) {
         </div>
         ${(res.tags || []).length ? `<div class="tags" style="margin-top:20px">${res.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
       </div>
-      <div class="detail-visual">
+      <div class="detail-visual${res.type === "skill" ? " detail-visual-skill" : ""}"${catStyle(res)}>
         ${skillTemplate
           ? `<div class="template-card"><div class="template-head">${icon("doc", "icon-sm")}Skill 範本 <small>把 { } 換成你的內容</small></div><pre>${highlight(skillTemplate)}</pre></div>`
           : `<div class="visual-window" aria-hidden="true"><div class="dots"><i></i><i></i><i></i></div>${monoHTML(res, "xl")}<b>${esc(res.name)}</b><span>${esc(res.tags?.join(" · ") || cat.name)}</span></div>`}

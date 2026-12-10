@@ -23,6 +23,16 @@
   --color-skeleton-2: #e8e8ed;
   --color-logo-tile: #ffffff;     /* 官方圖示底板，深色模式也保持白色讓 Logo 清楚 */
 
+  /* 分類色：Skill 範本方塊用，取自 Apple 系統色（橘、藍、粉紅、青、綠、靛藍、紅、灰） */
+  --cat-write: #ff9500;
+  --cat-research: #007aff;
+  --cat-slides: #ff2d55;
+  --cat-code: #32ade6;
+  --cat-study: #34c759;
+  --cat-lang: #5856d6;
+  --cat-media: #ff3b30;
+  --cat-other: #8e8e93;
+
   /* 色彩：品牌與狀態 */
   --color-accent: #0071e3;
   --color-accent-hover: #0077ed;
@@ -151,6 +161,14 @@
     --color-ai-line: rgba(41, 151, 255, 0.5);
     --color-star-idle: #636366;
     --color-banner-line: rgba(255, 179, 64, 0.25);
+    --cat-write: #ff9f0a;
+    --cat-research: #0a84ff;
+    --cat-slides: #ff375f;
+    --cat-code: #64d2ff;
+    --cat-study: #30d158;
+    --cat-lang: #5e5ce6;
+    --cat-media: #ff453a;
+    --cat-other: #98989d;
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
     --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.45);
     --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.7);
@@ -194,6 +212,14 @@
   --color-ai-line: rgba(41, 151, 255, 0.5);
   --color-star-idle: #636366;
   --color-banner-line: rgba(255, 179, 64, 0.25);
+  --cat-write: #ff9f0a;
+  --cat-research: #0a84ff;
+  --cat-slides: #ff375f;
+  --cat-code: #64d2ff;
+  --cat-study: #30d158;
+  --cat-lang: #5e5ce6;
+  --cat-media: #ff453a;
+  --cat-other: #98989d;
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
   --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.45);
   --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.7);

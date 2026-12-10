@@ -1,13 +1,13 @@
 /* 共用畫面元件：資源卡片、登入提示、側邊面板、確認對話框、收藏 */
 import { icon } from "./icons.js";
-import { esc, monoHTML, kindHTML, toast, errorMessage, normalizeTags, $ } from "./util.js";
+import { esc, monoHTML, catStyle, kindHTML, toast, errorMessage, normalizeTags, $ } from "./util.js";
 import { categoryById, CATEGORIES, UNCATEGORIZED, TYPES } from "./catalog.js";
 import { state, api, notify, loadFavorites } from "./store.js";
 
 export function cardHTML(res, { showFav = true, extraTags = [], actions = "", showTags = false } = {}) {
   const tags = [...extraTags.map((t) => ["# " + t, "tag tag-accent"]), [categoryById(res.category).name, "tag"], ...(res.tags || []).slice(0, 2).map((t) => [t, "tag"])];
   return `
-    <article class="card${showTags ? " card-show-tags" : ""}">
+    <article class="card${showTags ? " card-show-tags" : ""}${res.type === "skill" ? " card-skill" : ""}"${catStyle(res)}>
       ${showFav ? favButton(res) : ""}
       ${monoHTML(res)}
       <div>
