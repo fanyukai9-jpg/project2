@@ -2,9 +2,10 @@
    要改顏色、字級或間距，只改這個檔案。 */
 :root {
   /* 色彩：背景與文字 */
-  --color-bg: #fbfbfd;
+  --color-bg: #ffffff;
   --color-bg-alt: #f5f5f7;
   --color-surface: #ffffff;
+  --color-card: #f5f5f7;          /* 卡片、區塊底色：用填色分區，不畫框線 */
   --color-ink: #1d1d1f;
   --color-ink-2: #424245;
   --color-muted: #6e6e73;
@@ -15,7 +16,7 @@
   --color-fill-hover: #dedee3;
   --color-on-ink: #ffffff;        /* 放在 --color-ink 底色上的文字 */
   --color-ink-hover: #333336;
-  --color-nav-bg: rgba(251, 251, 253, 0.86);
+  --color-nav-bg: rgba(255, 255, 255, 0.86);
   --color-overlay: rgba(0, 0, 0, 0.32);
   --color-hover-tint: rgba(0, 0, 0, 0.04);
   --color-skeleton-1: #f0f0f3;
@@ -117,6 +118,7 @@
     --color-bg: #000000;
     --color-bg-alt: #161617;
     --color-surface: #1c1c1e;
+    --color-card: #1c1c1e;
     --color-ink: #f5f5f7;
     --color-ink-2: #d2d2d7;
     --color-muted: #a1a1a6;
@@ -159,6 +161,7 @@
   --color-bg: #000000;
   --color-bg-alt: #161617;
   --color-surface: #1c1c1e;
+  --color-card: #1c1c1e;
   --color-ink: #f5f5f7;
   --color-ink-2: #d2d2d7;
   --color-muted: #a1a1a6;

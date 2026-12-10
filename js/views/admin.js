@@ -118,7 +118,7 @@ function drawList() {
 
 function resourceItemsHTML() {
   if (!state.resources.length) {
-    return `<div class="admin-empty">${emptyHTML({ iconName: "grid", title: "官方資源庫是空的", text: "先匯入網站內建的 26 個初始資源，再慢慢增修。", action: `<button class="btn btn-primary" id="seedBtn" data-busy-label="匯入中…">${icon("upload", "icon-sm")}匯入初始資源</button>` })}</div>`;
+    return `<div class="admin-empty">${emptyHTML({ title: "官方資源庫是空的", text: "先匯入網站內建的 26 個初始資源，再慢慢增修。", action: `<button class="btn btn-primary" id="seedBtn" data-busy-label="匯入中…">${icon("upload", "icon-sm")}匯入初始資源</button>` })}</div>`;
   }
   const list = state.resources.filter((r) => (view.type === "all" || r.type === view.type) && matchesQuery(r, view.q));
   return list.length

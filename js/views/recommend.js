@@ -37,7 +37,7 @@ export async function render(main, { query } = {}) {
         <textarea id="need" maxlength="${MAX_NEED}" rows="3" placeholder="例如：下週五要交 3000 字的通識報告，還要上台簡報 10 分鐘。英文文獻我讀得很慢。">${esc(view.need)}</textarea>
         <div class="composer-foot">
           <span class="composer-count" id="needCount"></span>
-          <button class="btn btn-primary" id="genBtn" type="submit" data-busy-label="Gemini 思考中…">${icon("spark", "icon-sm")}<span id="genLabel">產生推薦</span></button>
+          <button class="btn btn-primary" id="genBtn" type="submit" data-busy-label="Gemini 思考中…"><span id="genLabel">產生推薦</span></button>
         </div>
       </form>
     </section>
@@ -154,7 +154,7 @@ function draw() {
           <input id="planTitle" class="plan-title" maxlength="40" value="${esc(d.title)}">
           <span class="tag">${d.steps.length} 個步驟</span>
         </div>
-        <span class="ai-pill">${icon("spark", "icon-sm")}由 Gemini 產生 · 每一步都可以修改</span>
+        <span class="ai-pill">由 Gemini 產生 · 每一步都可以修改</span>
         ${d.summary ? `<p class="plan-summary">${esc(d.summary)}</p>` : ""}
         <ol class="steps-edit" id="steps">${d.steps.map(stepHTML).join("")}</ol>
         ${d.steps.length ? "" : `<p class="steps-empty">清單是空的，自己加入一個工具或 Skill 吧。</p>`}

@@ -17,7 +17,7 @@ const ROUTES = [
 ];
 const NAV = [
   { id: "explore", href: "#/", label: "探索", icon: "home" },
-  { id: "ai", href: "#/ai", label: "AI 推薦", icon: "spark" },
+  { id: "ai", href: "#/ai", label: "AI 推薦", icon: "chat" },
   { id: "favorites", href: "#/favorites", label: "我的收藏", short: "收藏", icon: "star" },
   { id: "mine", href: "#/mine", label: "我的資源", short: "資源", icon: "folder" },
   { id: "plans", href: "#/plans", label: "我的清單", short: "清單", icon: "list" },

@@ -142,8 +142,8 @@ export function openSheet({ title, onClose }) {
   return { sheet, body: $(".sheet-body", sheet), foot: $(".sheet-foot", sheet), close };
 }
 
-export function emptyHTML({ iconName = "inbox", title, text, action = "" }) {
-  return `<div class="empty"><div class="empty-icon">${icon(iconName, "icon-lg")}</div><h2 class="empty-title">${esc(title)}</h2><p>${esc(text)}</p>${action}</div>`;
+export function emptyHTML({ title, text, action = "" }) {
+  return `<div class="empty"><h2 class="empty-title">${esc(title)}</h2><p>${esc(text)}</p>${action}</div>`;
 }
 
 export function skeletonGrid(n = 8) {
