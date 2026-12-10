@@ -3,26 +3,32 @@
 import { firebaseConfig, GEMINI_MODEL, FIREBASE_SDK_VERSION } from "./config.js";
 import { SEED_RESOURCES } from "../data/seed.js";
 import { recommendPrompt, recommendSchema, validateRecommend, organizePrompt, organizeSchema, validateOrganize } from "./ai-core.js";
+import { toMillis } from "./util.js";
 
 const CDN = (name) => `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}/firebase-${name}.js`;
 let A, F, AI, app, auth, db, ai;
 let user = null;
 const listeners = [];
 
-const toMs = (v) => (v?.toMillis ? v.toMillis() : v || 0);
 const docData = (d) => {
   const data = d.data();
-  for (const k of ["createdAt", "updatedAt", "reviewedAt"]) if (k in data) data[k] = toMs(data[k]);
+  for (const k of ["createdAt", "updatedAt", "reviewedAt"]) if (k in data) data[k] = toMillis(data[k]);
   return { ...data, id: d.id };
 };
 function requireUser() {
   if (!user) throw Object.assign(new Error("請先登入。"), { code: "permission-denied" });
   return user;
 }
+/* 寫入前整理：拿掉 id 與時間欄位（時間一律由伺服器產生），Firestore 也不接受 undefined */
 function clean(obj) {
-  /* Firestore 不接受 undefined，也不要把 id 寫進文件內容 */
-  const { id, ...rest } = obj;
+  const { id, submissionId, createdAt, updatedAt, ...rest } = obj;
   return JSON.parse(JSON.stringify(rest));
+}
+/* 加上伺服器時間；新文件才有 createdAt，更新時保留原本的建立時間 */
+function stamped(obj, isNew) {
+  const data = { ...clean(obj), updatedAt: F.serverTimestamp() };
+  if (isNew) data.createdAt = F.serverTimestamp();
+  return data;
 }
 const userCol = (name) => F.collection(db, "users", requireUser().uid, name);
 
@@ -95,10 +101,7 @@ export const backend = {
     async save(res) {
       requireUser();
       const ref = res.id ? F.doc(db, "resources", res.id) : F.doc(F.collection(db, "resources"));
-      const data = { ...clean(res), updatedAt: F.serverTimestamp() };
-      if (!res.id) data.createdAt = F.serverTimestamp();
-      else delete data.createdAt;
-      await F.setDoc(ref, data, { merge: true });
+      await F.setDoc(ref, stamped(res, !res.id), { merge: true });
       return { ...res, id: ref.id };
     },
     async remove(id) { requireUser(); await F.deleteDoc(F.doc(db, "resources", id)); },
@@ -109,7 +112,7 @@ export const backend = {
       let n = 0;
       for (const r of SEED_RESOURCES) {
         if (existing.has(r.id)) continue;
-        batch.set(F.doc(db, "resources", r.id), { ...clean(r), createdAt: F.serverTimestamp(), updatedAt: F.serverTimestamp() });
+        batch.set(F.doc(db, "resources", r.id), stamped(r, true));
         n++;
       }
       if (n) await batch.commit();
@@ -131,9 +134,7 @@ export const backend = {
     },
     async save(res) {
       const ref = res.id ? F.doc(userCol("myResources"), res.id) : F.doc(userCol("myResources"));
-      const data = { ...clean(res), updatedAt: F.serverTimestamp() };
-      if (!res.id) data.createdAt = F.serverTimestamp();
-      else delete data.createdAt;
+      const data = stamped(res, !res.id);
       await F.setDoc(ref, data, { merge: true });
       return { ...res, id: ref.id };
     },
@@ -147,9 +148,7 @@ export const backend = {
     },
     async save(plan) {
       const ref = plan.id ? F.doc(userCol("plans"), plan.id) : F.doc(userCol("plans"));
-      const data = { ...clean(plan), updatedAt: F.serverTimestamp() };
-      if (!plan.id) data.createdAt = F.serverTimestamp();
-      else delete data.createdAt;
+      const data = stamped(plan, !plan.id);
       await F.setDoc(ref, data, { merge: true });
       return { ...plan, id: ref.id };
     },
@@ -159,12 +158,11 @@ export const backend = {
   submissions: {
     async create(resource) {
       const u = requireUser();
-      const { id, submissionId, createdAt, updatedAt, ...rest } = resource;
       const ref = await F.addDoc(F.collection(db, "submissions"), {
-        ownerUid: u.uid, ownerName: u.name || "", sourceId: id || "", resource: clean(rest),
+        ownerUid: u.uid, ownerName: u.name || "", sourceId: resource.id || "", resource: clean(resource),
         status: "pending", createdAt: F.serverTimestamp(),
       });
-      return { id: ref.id, status: "pending", sourceId: id };
+      return { id: ref.id, status: "pending", sourceId: resource.id };
     },
     async listMine() {
       const u = requireUser();
@@ -180,7 +178,7 @@ export const backend = {
       requireUser();
       const batch = F.writeBatch(db);
       const resRef = F.doc(F.collection(db, "resources"));
-      batch.set(resRef, { ...clean(sub.resource), createdAt: F.serverTimestamp(), updatedAt: F.serverTimestamp() });
+      batch.set(resRef, stamped(sub.resource, true));
       batch.update(F.doc(db, "submissions", sub.id), { status: "approved", resourceId: resRef.id, reviewedAt: F.serverTimestamp() });
       await batch.commit();
     },

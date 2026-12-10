@@ -1,15 +1,14 @@
 /* 共用畫面元件：資源卡片、登入提示、側邊面板、確認對話框、收藏 */
 import { icon } from "./icons.js";
 import { esc, monoHTML, kindHTML, toast, errorMessage, normalizeTags, $ } from "./util.js";
-import { categoryById } from "./catalog.js";
+import { categoryById, CATEGORIES, UNCATEGORIZED, TYPES } from "./catalog.js";
 import { state, api, notify, loadFavorites } from "./store.js";
 
-export function cardHTML(res, { showFav = true, extraTags = [], actions = "" } = {}) {
-  const fav = state.favorites.has(res.id);
+export function cardHTML(res, { showFav = true, extraTags = [], actions = "", showTags = false } = {}) {
   const tags = [...extraTags.map((t) => ["# " + t, "tag tag-accent"]), [categoryById(res.category).name, "tag"], ...(res.tags || []).slice(0, 2).map((t) => [t, "tag"])];
   return `
-    <article class="card">
-      ${showFav ? favButton(res, fav) : ""}
+    <article class="card${showTags ? " card-show-tags" : ""}">
+      ${showFav ? favButton(res) : ""}
       ${monoHTML(res)}
       <div>
         <h3><a class="card-link" href="#/r/${encodeURIComponent(res.id)}">${esc(res.name)}</a></h3>
@@ -190,5 +189,27 @@ export function tagEditor(root, { id, initial = [], suggestions = [], max = 8, o
     get: () => { if (input.value.trim()) add(input.value); return [...tags]; },
     set: (next) => set(next, false),
     input,
+    box: root.querySelector(".tag-input"),
   };
+}
+
+/* 類型篩選按鈕（全部／AI 工具／Skill 範本）；items 給了就顯示數量 */
+export function typeTabsHTML(current, items = null) {
+  const n = (t) => (items ? ` ${items.filter((r) => t === "all" || r.type === t).length}` : "");
+  return [["all", "全部"], ...Object.entries(TYPES)].map(([v, l]) => `<button data-type="${v}" aria-pressed="${current === v}">${l}${n(v)}</button>`).join("");
+}
+
+export function typeOptionsHTML() {
+  return Object.entries(TYPES).map(([v, l]) => `<option value="${v}">${l}</option>`).join("");
+}
+
+export function categoryOptionsHTML() {
+  return [...CATEGORIES, UNCATEGORIZED].map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
+}
+
+/* 載入失敗：顯示錯誤與「重新載入」 */
+export function showLoadError(box, e, onRetry) {
+  if (!box?.isConnected) return;
+  box.innerHTML = errorHTML(e);
+  box.querySelector("[data-retry]")?.addEventListener("click", onRetry);
 }

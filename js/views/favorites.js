@@ -1,15 +1,15 @@
 /* F4 我的收藏：依自訂標籤篩選、編輯標籤 */
 import { icon } from "../icons.js";
-import { esc, $, toast, withBusy, errorMessage } from "../util.js";
+import { esc, $, toast, withBusy, errorMessage, tagsByFrequency } from "../util.js";
 import { state, api, loadResources, loadFavorites, findResource, subscribe } from "../store.js";
-import { cardHTML, skeletonGrid, emptyHTML, errorHTML, openSheet, tagEditor } from "../ui.js";
+import { cardHTML, skeletonGrid, emptyHTML, showLoadError, openSheet, tagEditor } from "../ui.js";
 
 const MAX_TAGS = 8;
 const view = { tag: "all" };
 
 export async function render(main) {
   main.innerHTML = `
-    <div class="container fav-page">
+    <div class="container">
       <header class="page-head">
         <h1>我的收藏</h1>
         <p>用自己的標籤分類，換電腦、換手機都找得到。</p>
@@ -23,8 +23,7 @@ export async function render(main) {
       await Promise.all([loadResources(), loadFavorites()]);
       draw();
     } catch (e) {
-      $("#favList").innerHTML = errorHTML(e);
-      $("#favList [data-retry]")?.addEventListener("click", load);
+      showLoadError($("#favList"), e, load);
     }
   };
   await load();
@@ -38,17 +37,11 @@ function items() {
     .sort((a, b) => (b.fav.createdAt || 0) - (a.fav.createdAt || 0));
 }
 
-function allTags(list) {
-  const count = new Map();
-  list.forEach(({ fav }) => (fav.tags || []).forEach((t) => count.set(t, (count.get(t) || 0) + 1)));
-  return [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-Hant")).map(([t]) => t);
-}
-
 function draw() {
   const box = $("#favList");
   if (!box) return;
   const list = items();
-  const tags = allTags(list);
+  const tags = tagsByFrequency(list.map(({ fav }) => fav.tags));
   if (view.tag !== "all" && !tags.includes(view.tag)) view.tag = "all";
 
   const filter = $("#tagFilter");
@@ -65,6 +58,7 @@ function draw() {
   box.innerHTML = `<p class="result-meta">${view.tag === "all" ? `共 ${list.length} 個收藏` : `# ${esc(view.tag)} · ${shown.length} 個`}${tags.length ? "" : " · 按「標籤」幫收藏分類"}</p>
     <div class="grid">${shown.map(({ fav, res }) => cardHTML(res, {
       extraTags: fav.tags || [],
+      showTags: true,
       actions: `<button class="btn btn-sm btn-secondary" data-edit="${esc(res.id)}" aria-label="編輯 ${esc(res.name)} 的標籤">${icon("tag", "icon-sm")}標籤${fav.tags?.length ? ` ${fav.tags.length}` : ""}</button>`,
     })).join("")}</div>`;
   box.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => editTags(b.dataset.edit, tags)));

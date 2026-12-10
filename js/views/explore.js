@@ -1,9 +1,9 @@
 /* F1 探索頁：搜尋、分類篩選、精選與資源卡片 */
 import { icon } from "../icons.js";
-import { esc, $, $$, debounce, monoHTML } from "../util.js";
+import { esc, $, $$, debounce, monoHTML, matchesQuery } from "../util.js";
 import { CATEGORIES } from "../catalog.js";
 import { state, loadResources, subscribe } from "../store.js";
-import { cardHTML, skeletonGrid, emptyHTML, errorHTML } from "../ui.js";
+import { cardHTML, skeletonGrid, emptyHTML, errorHTML, typeTabsHTML } from "../ui.js";
 
 const PAGE = 12;
 const HINTS = ["寫期末報告", "讀英文論文", "Python 除錯", "考前複習"];
@@ -41,7 +41,7 @@ export async function render(main) {
             <input id="q" type="search" placeholder="搜尋工具、用途或標籤" value="${esc(view.q)}" autocomplete="off">
           </div>
           <div class="segmented" role="group" aria-label="類型">
-            ${[["all", "全部"], ["tool", "AI 工具"], ["skill", "Skill 範本"]].map(([v, l]) => `<button data-type="${v}" aria-pressed="${view.type === v}">${l}</button>`).join("")}
+            ${typeTabsHTML(view.type)}
           </div>
         </div>
       </div>
@@ -49,10 +49,7 @@ export async function render(main) {
       <div id="results">${skeletonGrid()}</div>
     </section>`;
 
-  const go = (text) => {
-    sessionStorage.setItem("aihub.pendingNeed", text);
-    location.hash = "#/ai";
-  };
+  const go = (text) => { location.hash = `#/ai?need=${encodeURIComponent(text)}`; };
   $("#askForm").onsubmit = (e) => {
     e.preventDefault();
     const text = $("#askInput").value.trim();
@@ -74,7 +71,12 @@ export async function render(main) {
   $("#q").addEventListener("input", debounce((e) => { view.q = e.target.value; view.shown = PAGE; drawResults(); }, 150));
   $("#results").addEventListener("click", (e) => {
     if (e.target.closest("[data-more]")) { view.shown += PAGE; drawResults(); }
-    if (e.target.closest("[data-clear]")) { view.q = ""; view.cat = "all"; view.type = "all"; render(main); }
+    if (e.target.closest("[data-clear]")) {
+      Object.assign(view, { q: "", cat: "all", type: "all", shown: PAGE });
+      $("#q").value = "";
+      main.querySelectorAll("[data-cat], [data-type]").forEach((x) => x.setAttribute("aria-pressed", String((x.dataset.cat || x.dataset.type) === "all")));
+      drawResults();
+    }
     if (e.target.closest("[data-retry]")) load();
   });
 
@@ -92,11 +94,10 @@ export async function render(main) {
 }
 
 function filtered() {
-  const q = view.q.trim().toLowerCase();
   return state.resources.filter((r) =>
     (view.cat === "all" || r.category === view.cat) &&
     (view.type === "all" || r.type === view.type) &&
-    (!q || [r.name, r.desc, ...(r.tags || [])].join(" ").toLowerCase().includes(q)));
+    matchesQuery(r, view.q));
 }
 
 function drawResults() {

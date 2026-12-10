@@ -117,3 +117,26 @@ export function normalizeTags(input) {
   const list = Array.isArray(input) ? input : String(input || "").split(/[,，、\s]+/);
   return [...new Set(list.map((t) => String(t).replace(/^#/, "").trim()).filter(Boolean))].slice(0, 8).map((t) => t.slice(0, 20));
 }
+
+/* 複製文字到剪貼簿並提示 */
+export async function copyText(text, okMessage = "已複製") {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast(okMessage);
+  } catch {
+    toast("無法複製，請手動選取文字。", { error: true });
+  }
+}
+
+/* 依出現次數排序標籤（次數相同依筆畫） */
+export function tagsByFrequency(tagLists) {
+  const count = new Map();
+  tagLists.forEach((tags) => (tags || []).forEach((t) => count.set(t, (count.get(t) || 0) + 1)));
+  return [...count.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "zh-Hant")).map(([t]) => t);
+}
+
+/* 資源是否符合搜尋字（名稱、簡介、標籤） */
+export function matchesQuery(res, q) {
+  const k = String(q || "").trim().toLowerCase();
+  return !k || [res.name, res.desc, ...(res.tags || [])].join(" ").toLowerCase().includes(k);
+}

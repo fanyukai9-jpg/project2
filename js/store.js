@@ -26,9 +26,16 @@ export function notify(what) { subs.forEach((fn) => fn(what)); }
 
 export async function loadResources(force = false) {
   if (state.resourcesLoaded && !force) return state.resources;
-  state.resources = await api().resources.list();
-  state.resourcesLoaded = true;
+  setResources(await api().resources.list());
   return state.resources;
+}
+
+/* 官方資源用 Map 建索引，查詢不用每次掃整個陣列 */
+let index = new Map();
+export function setResources(list) {
+  state.resources = list;
+  state.resourcesLoaded = true;
+  index = new Map(list.map((r) => [r.id, r]));
 }
 
 export async function loadFavorites(force = false) {
@@ -40,4 +47,9 @@ export async function loadFavorites(force = false) {
   return state.favorites;
 }
 
-export const findResource = (id) => state.resources.find((r) => r.id === id);
+export const findResource = (id) => index.get(id);
+
+/* 清單中的一步對應的資源；資源被刪除時用步驟裡記下的名稱 */
+export function stepResource(step, lookup = findResource) {
+  return lookup(step.resourceId) || { id: step.resourceId, name: step.name || "已移除的資源", type: step.type || "tool", category: step.category || "other", removed: true };
+}

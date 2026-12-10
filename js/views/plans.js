@@ -1,8 +1,8 @@
 /* 我的清單：採用過的 AI 推薦，可以照著做、勾選完成、再編輯 */
 import { icon } from "../icons.js";
-import { esc, $, toast, errorMessage, monoHTML, fmtDate } from "../util.js";
-import { state, api, loadResources, findResource } from "../store.js";
-import { emptyHTML, errorHTML, openDialog } from "../ui.js";
+import { esc, $, toast, errorMessage, monoHTML, fmtDate, copyText } from "../util.js";
+import { api, loadResources, stepResource } from "../store.js";
+import { emptyHTML, showLoadError, openDialog } from "../ui.js";
 
 let plans = [];
 
@@ -19,14 +19,11 @@ export async function render(main) {
 }
 
 async function load() {
-  const box = $("#planList");
   try {
     [plans] = await Promise.all([api().plans.list(), loadResources()]);
     draw();
   } catch (e) {
-    if (!box?.isConnected) return;
-    box.innerHTML = errorHTML(e);
-    $("[data-retry]", box)?.addEventListener("click", load);
+    showLoadError($("#planList"), e, load);
   }
 }
 
@@ -39,7 +36,7 @@ function draw() {
   }
   box.innerHTML = `<div class="plan-grid">${plans.map(planHTML).join("")}</div>`;
   box.querySelectorAll("[data-done]").forEach((cb) => (cb.onchange = () => toggleStep(cb)));
-  box.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => { sessionStorage.setItem("aihub.editPlan", b.dataset.edit); location.hash = "#/ai"; }));
+  box.querySelectorAll("[data-edit]").forEach((b) => (b.onclick = () => { location.hash = `#/ai?plan=${encodeURIComponent(b.dataset.edit)}`; }));
   box.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => copyPlan(b.dataset.copy)));
   box.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => removePlan(b.dataset.del)));
 }
@@ -64,13 +61,12 @@ function planHTML(p) {
       <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="完成進度"><span style="width:${pct}%"></span></div>
       ${p.need ? `<p class="plan-need">${esc(p.need)}</p>` : ""}
       <ol class="plan-steps">${steps.map((s, i) => {
-        const r = findResource(s.resourceId);
-        const res = r || { id: s.resourceId, name: s.name || "已移除的資源", type: s.type || "tool", category: s.category || "other" };
+        const res = stepResource(s);
         return `<li class="${s.done ? "is-done" : ""}">
           <input type="checkbox" id="d-${esc(p.id)}-${i}" data-done="${esc(p.id)}" data-i="${i}" ${s.done ? "checked" : ""}>
           <label for="d-${esc(p.id)}-${i}" class="sr-only">完成第 ${i + 1} 步</label>
           <div>
-            <div class="plan-step-title">${monoHTML(res, "xs")}${r ? `<a href="#/r/${encodeURIComponent(r.id)}">${esc(res.name)}</a>` : `<span>${esc(res.name)}</span>`}</div>
+            <div class="plan-step-title">${monoHTML(res, "xs")}${res.removed ? `<span>${esc(res.name)}</span>` : `<a href="#/r/${encodeURIComponent(res.id)}">${esc(res.name)}</a>`}</div>
             ${s.action ? `<p>${esc(s.action)}</p>` : ""}
           </div>
         </li>`;
@@ -98,9 +94,8 @@ async function toggleStep(cb) {
 async function copyPlan(id) {
   const p = plans.find((x) => x.id === id);
   if (!p) return;
-  const text = [p.title, ...(p.steps || []).map((s, i) => `${i + 1}. ${findResource(s.resourceId)?.name || s.name}：${s.action || ""}`)].join("\n");
-  try { await navigator.clipboard.writeText(text); toast("已複製清單"); }
-  catch { toast("無法複製，請手動選取文字。", { error: true }); }
+  const text = [p.title, ...(p.steps || []).map((s, i) => `${i + 1}. ${stepResource(s).name}：${s.action || ""}`)].join("\n");
+  copyText(text, "已複製清單");
 }
 
 async function removePlan(id) {

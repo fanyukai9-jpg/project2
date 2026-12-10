@@ -1,9 +1,12 @@
 /* F8 管理後台：審核使用者推薦、維護官方資源庫 */
 import { icon } from "../icons.js";
-import { esc, $, toast, withBusy, errorMessage, monoHTML, relTime, fmtDate, safeUrl, normalizeTags, toMillis } from "../util.js";
-import { CATEGORIES, UNCATEGORIZED, TYPES, categoryById } from "../catalog.js";
-import { state, api, loadResources, notify } from "../store.js";
-import { openSheet, openDialog, emptyHTML, errorHTML, tagEditor } from "../ui.js";
+import { esc, $, toast, withBusy, errorMessage, monoHTML, relTime, fmtDate, safeUrl, normalizeTags, toMillis, copyText, debounce, matchesQuery } from "../util.js";
+import { TYPES, categoryById } from "../catalog.js";
+import { state, api, loadResources, setResources } from "../store.js";
+import { openSheet, openDialog, emptyHTML, showLoadError, tagEditor, typeTabsHTML, typeOptionsHTML, categoryOptionsHTML } from "../ui.js";
+
+/* 與 CSS 的版面斷點相同：窄螢幕時清單與詳細內容上下排列 */
+const NARROW = "(max-width: 900px)";
 
 const view = { section: "pending", type: "all", selected: null, subs: [], q: "" };
 const SECTIONS = [
@@ -28,10 +31,7 @@ async function refresh() {
     view.subs = subs.sort((a, b) => toMillis(b.createdAt) - toMillis(a.createdAt));
     draw();
   } catch (e) {
-    const box = $("#adminList");
-    if (!box) return;
-    box.innerHTML = errorHTML(e);
-    $("[data-retry]", box)?.addEventListener("click", refresh);
+    showLoadError($("#adminList"), e, refresh);
   }
 }
 
@@ -71,7 +71,6 @@ function drawList() {
     return;
   }
   if (s === "resources") {
-    const list = state.resources.filter((r) => (view.type === "all" || r.type === view.type) && (!view.q || [r.name, r.desc, ...(r.tags || [])].join(" ").toLowerCase().includes(view.q.toLowerCase())));
     box.innerHTML = `
       <header class="admin-head">
         <div class="admin-head-row"><h1 id="adminTitle">所有資源</h1><button class="btn btn-sm btn-primary" id="newRes">${icon("plus", "icon-sm")}新增</button></div>
@@ -79,16 +78,12 @@ function drawList() {
         <div class="search-box admin-search">${icon("search", "icon-sm")}<label for="adminQ" class="sr-only">搜尋官方資源</label><input id="adminQ" type="search" placeholder="搜尋名稱或標籤" value="${esc(view.q)}"></div>
         ${typeTabs(state.resources)}
       </header>
-      ${list.length ? `<ul class="admin-items">${list.map((r) => itemHTML({ key: r.id, res: r, meta: `${TYPES[r.type]} · ${categoryById(r.category).name}`, when: r.featured ? "精選" : "" })).join("")}</ul>`
-        : state.resources.length ? `<p class="admin-empty">沒有符合的資源。</p>`
-        : `<div class="admin-empty">${emptyHTML({ iconName: "grid", title: "官方資源庫是空的", text: "先匯入網站內建的 26 個初始資源，再慢慢增修。", action: `<button class="btn btn-primary" id="seedBtn" data-busy-label="匯入中…">${icon("upload", "icon-sm")}匯入初始資源</button>` })}</div>`}`;
+      <div id="adminItems">${resourceItemsHTML()}</div>`;
     $("#newRes").onclick = () => editResource();
-    const q = $("#adminQ");
-    q.oninput = () => { view.q = q.value; const pos = q.selectionStart; drawList(); const nq = $("#adminQ"); nq.focus(); nq.setSelectionRange(pos, pos); };
-    $("#seedBtn")?.addEventListener("click", (e) => withBusy(e.currentTarget, importSeed));
+    $("#adminQ").oninput = debounce((e) => { view.q = e.target.value; $("#adminItems").innerHTML = resourceItemsHTML(); }, 150);
   } else {
-    const list = (s === "pending" ? pending() : done()).filter((x) => view.type === "all" || x.resource?.type === view.type);
     const all = s === "pending" ? pending() : done();
+    const list = all.filter((x) => view.type === "all" || x.resource?.type === view.type);
     box.innerHTML = `
       <header class="admin-head">
         <h1 id="adminTitle">${s === "pending" ? "待審核" : "已處理"}</h1>
@@ -102,22 +97,36 @@ function drawList() {
         badge: s === "done" ? (x.status === "approved" ? `<span class="tag tag-success">已核准</span>` : `<span class="tag tag-danger">已退回</span>`) : "",
       })).join("")}</ul>` : `<p class="admin-empty">${s === "pending" ? "目前沒有待審核的資源。" : "還沒有處理過的紀錄。"}</p>`}`;
   }
-  box.querySelectorAll("[data-type]").forEach((b) => (b.onclick = () => { view.type = b.dataset.type; drawList(); }));
-  box.querySelectorAll("[data-pick]").forEach((b) => (b.onclick = () => {
-    view.selected = b.dataset.pick;
-    drawList();
+  // 事件委派：清單內容重畫後不必重新綁定
+  box.onclick = (e) => {
+    const type = e.target.closest("[data-type]");
+    if (type) { view.type = type.dataset.type; drawList(); return; }
+    if (e.target.closest("#seedBtn")) { withBusy(e.target.closest("#seedBtn"), importSeed); return; }
+    const pick = e.target.closest("[data-pick]");
+    if (!pick) return;
+    view.selected = pick.dataset.pick;
+    box.querySelectorAll("[data-pick]").forEach((b) => (b === pick ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
     drawDetail();
-    if (matchMedia("(max-width: 900px)").matches) $("#adminDetail").scrollIntoView({ behavior: "smooth", block: "start" });
-  }));
-  if (!view.selected) {
+    if (matchMedia(NARROW).matches) $("#adminDetail").scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  if (!view.selected && !matchMedia(NARROW).matches) {
     const first = box.querySelector("[data-pick]");
-    if (first && matchMedia("(min-width: 901px)").matches) { view.selected = first.dataset.pick; first.setAttribute("aria-current", "true"); }
+    if (first) { view.selected = first.dataset.pick; first.setAttribute("aria-current", "true"); }
   }
 }
 
+function resourceItemsHTML() {
+  if (!state.resources.length) {
+    return `<div class="admin-empty">${emptyHTML({ iconName: "grid", title: "官方資源庫是空的", text: "先匯入網站內建的 26 個初始資源，再慢慢增修。", action: `<button class="btn btn-primary" id="seedBtn" data-busy-label="匯入中…">${icon("upload", "icon-sm")}匯入初始資源</button>` })}</div>`;
+  }
+  const list = state.resources.filter((r) => (view.type === "all" || r.type === view.type) && matchesQuery(r, view.q));
+  return list.length
+    ? `<ul class="admin-items">${list.map((r) => itemHTML({ key: r.id, res: r, meta: `${TYPES[r.type]} · ${categoryById(r.category).name}`, when: r.featured ? "精選" : "" })).join("")}</ul>`
+    : `<p class="admin-empty">沒有符合的資源。</p>`;
+}
+
 function typeTabs(items) {
-  const n = (t) => items.filter((r) => t === "all" || r.type === t).length;
-  return `<div class="admin-tabs" role="group" aria-label="類型">${[["all", "全部"], ["tool", "AI 工具"], ["skill", "Skill 範本"]].map(([v, l]) => `<button data-type="${v}" aria-pressed="${view.type === v}">${l} ${n(v)}</button>`).join("")}</div>`;
+  return `<div class="admin-tabs" role="group" aria-label="類型">${typeTabsHTML(view.type, items)}</div>`;
 }
 
 function itemHTML({ key, res, meta, when = "", badge = "" }) {
@@ -217,20 +226,22 @@ function adminsHTML() {
     </div>`;
 }
 
-async function copyUid() {
-  try { await navigator.clipboard.writeText(state.user.uid); toast("已複製 UID"); }
-  catch { toast("無法複製，請手動選取。", { error: true }); }
-}
+const copyUid = () => copyText(state.user.uid, "已複製 UID");
 
 /* ---------- 動作 ---------- */
 async function review(sub, action, reason = "") {
   try {
-    if (action === "approve") await api().submissions.approve(sub);
-    else await api().submissions.reject(sub, reason.slice(0, 200));
+    if (action === "approve") {
+      await api().submissions.approve(sub);
+      Object.assign(sub, { status: "approved", reviewedAt: Date.now() });
+      await loadResources(true); // 新資源的 id 由資料庫產生，重新讀一次官方資源
+    } else {
+      await api().submissions.reject(sub, reason.slice(0, 200));
+      Object.assign(sub, { status: "rejected", rejectReason: reason.slice(0, 200), reviewedAt: Date.now() });
+    }
     toast(action === "approve" ? `已核准「${sub.resource?.name}」，加入官方庫` : "已退回，送審者會看到原因");
     view.selected = null;
-    await refresh();
-    notify("resources");
+    draw();
   } catch (e) {
     toast(errorMessage(e), { error: true });
   }
@@ -240,8 +251,8 @@ async function importSeed() {
   try {
     const n = await api().resources.importSeed();
     toast(n ? `已匯入 ${n} 個初始資源` : "初始資源都已經在資料庫裡了");
-    await refresh();
-    notify("resources");
+    await loadResources(true);
+    draw();
   } catch (e) {
     toast(errorMessage(e), { error: true });
   }
@@ -252,10 +263,10 @@ async function removeResource(r) {
   if (!ok) return;
   try {
     await api().resources.remove(r.id);
+    setResources(state.resources.filter((x) => x.id !== r.id));
     toast("已刪除");
     view.selected = null;
-    await refresh();
-    notify("resources");
+    draw();
   } catch (e) {
     toast(errorMessage(e), { error: true });
   }
@@ -268,8 +279,8 @@ function editResource(existing = null) {
   body.innerHTML = `
     <div class="field"><label for="aName">名稱</label><input id="aName" class="input" maxlength="40" value="${esc(r.name)}" autofocus><p class="field-error" id="aNameErr" hidden></p></div>
     <div class="field-row">
-      <div class="field"><label for="aType">類型</label><select id="aType" class="select"><option value="tool">AI 工具</option><option value="skill">Skill 範本</option></select></div>
-      <div class="field"><label for="aCat">分類</label><select id="aCat" class="select">${[...CATEGORIES, UNCATEGORIZED].map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></div>
+      <div class="field"><label for="aType">類型</label><select id="aType" class="select">${typeOptionsHTML()}</select></div>
+      <div class="field"><label for="aCat">分類</label><select id="aCat" class="select">${categoryOptionsHTML()}</select></div>
     </div>
     <div class="field"><label for="aDesc">簡介</label><textarea id="aDesc" class="textarea" rows="3" maxlength="200">${esc(r.desc)}</textarea></div>
     <div class="field-row" id="aToolRow">
@@ -312,10 +323,11 @@ function editResource(existing = null) {
       const saved = await api().resources.save(data);
       close();
       toast(existing ? "已儲存修改" : "已新增官方資源");
+      const item = { ...data, ...saved, updatedAt: Date.now(), createdAt: existing?.createdAt ?? Date.now() };
+      setResources([item, ...state.resources.filter((x) => x.id !== saved.id)]);
       view.section = "resources";
       view.selected = saved.id;
-      await refresh();
-      notify("resources");
+      draw();
     } catch (e2) {
       toast(errorMessage(e2), { error: true });
     }

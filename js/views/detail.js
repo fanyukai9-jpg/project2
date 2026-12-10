@@ -1,8 +1,8 @@
 /* F1 資源詳細頁 */
 import { icon } from "../icons.js";
-import { esc, $, monoHTML, safeUrl, toast, fmtDate } from "../util.js";
+import { esc, $, monoHTML, safeUrl, fmtDate, copyText } from "../util.js";
 import { categoryById, TYPES } from "../catalog.js";
-import { state, api, loadResources, findResource, subscribe } from "../store.js";
+import { state, api, loadResources, findResource } from "../store.js";
 import { cardHTML, errorHTML } from "../ui.js";
 
 export async function render(main, { params }) {
@@ -74,11 +74,7 @@ export async function render(main, { params }) {
       <div class="grid">${related.map((r) => cardHTML(r)).join("")}</div>
     </section>` : ""}`;
 
-  $("[data-copy]", main)?.addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(skillTemplate); toast("已複製範本"); }
-    catch { toast("無法複製，請手動選取範本文字", { error: true }); }
-  });
-  return subscribe(() => {});
+  $("[data-copy]", main)?.addEventListener("click", () => copyText(skillTemplate, "已複製範本"));
 }
 
 function highlight(text) {

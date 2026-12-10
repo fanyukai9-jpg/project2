@@ -18,6 +18,7 @@
   --color-accent-text: #0066cc;
   --color-accent-soft: #e8f2fd;
   --color-focus: rgba(0, 113, 227, 0.35);
+  --ring-focus: 0 0 0 4px rgba(0, 113, 227, 0.15);
   --color-success: #1d8a4e;
   --color-success-soft: #e6f4ec;
   --color-warning: #b4590a;

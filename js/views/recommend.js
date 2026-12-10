@@ -1,9 +1,10 @@
-/* F3 AI 任務推薦：描述任務 → Gemini 挑工具排步驟 → 使用者修改 → 採用存到「我的清單」 */
+/* F3 AI 任務推薦：描述任務 → Gemini 挑工具排步驟 → 使用者修改 → 採用存到「我的清單」
+ * 網址：#/ai?need=任務文字（從首頁帶入，會自動產生）、#/ai?plan=清單ID（編輯已存的清單） */
 import { icon } from "../icons.js";
-import { esc, $, toast, withBusy, errorMessage, monoHTML, fmtDate } from "../util.js";
+import { esc, $, toast, withBusy, errorMessage, monoHTML, fmtDate, matchesQuery } from "../util.js";
 import { categoryById } from "../catalog.js";
-import { state, api, loadResources, findResource, subscribe } from "../store.js";
-import { requireLogin, openSheet, openDialog, errorHTML } from "../ui.js";
+import { state, api, loadResources, findResource, stepResource, subscribe } from "../store.js";
+import { requireLogin, openSheet, openDialog, errorHTML, showLoadError } from "../ui.js";
 
 const MAX_NEED = 500;
 const MAX_STEPS = 8;
@@ -14,16 +15,17 @@ const EXAMPLES = [
   "期中考前兩週，想有效率地複習",
 ];
 
-/* 畫面狀態：draft 是目前正在編輯的清單 */
-const view = { need: "", draft: null, savedId: null, dirty: false, mine: [] };
-let unsubAuth = null;
+/* 畫面狀態：draft 是目前正在編輯的清單（有 id 代表已存過） */
+const view = { need: "", draft: null, dirty: false, error: null, mine: [], plans: [] };
 
-export async function render(main) {
-  const pending = sessionStorage.getItem("aihub.pendingNeed");
-  const editId = sessionStorage.getItem("aihub.editPlan");
-  sessionStorage.removeItem("aihub.pendingNeed");
-  sessionStorage.removeItem("aihub.editPlan");
-  if (pending) { view.need = pending.slice(0, MAX_NEED); view.draft = null; view.savedId = null; view.dirty = false; }
+export async function render(main, { query } = {}) {
+  const needParam = query?.get("need");
+  const planId = query?.get("plan");
+  if (needParam) {
+    setDraft(null, needParam.slice(0, MAX_NEED));
+    // 帶入後就從網址拿掉，重新整理時才不會再用一次 Gemini 額度
+    history.replaceState(null, "", "#/ai");
+  }
 
   main.innerHTML = `
     <section class="rec-hero container">
@@ -41,70 +43,81 @@ export async function render(main) {
     <section class="container rec-body" id="recBody"></section>`;
 
   const needEl = $("#need");
-  const count = () => {
-    $("#needCount").textContent = `${needEl.value.length} / ${MAX_NEED} 字`;
-    $("#genLabel").textContent = view.draft ? "重新產生推薦" : "產生推薦";
-  };
-  needEl.oninput = () => { view.need = needEl.value; count(); };
+  needEl.oninput = () => { view.need = needEl.value; syncComposer(); };
   needEl.onkeydown = (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $("#composer").requestSubmit(); } };
-  count();
+  $("#composer").onsubmit = (e) => { e.preventDefault(); generate(); };
+  syncComposer();
 
-  $("#composer").onsubmit = (e) => { e.preventDefault(); generate($("#genBtn")); };
+  const load = async () => {
+    try {
+      const signedIn = Boolean(state.user);
+      [, view.mine, view.plans] = await Promise.all([
+        loadResources(),
+        signedIn ? api().mine.list() : [],
+        signedIn ? api().plans.list() : [],
+      ]);
+    } catch (e) {
+      showLoadError($("#recBody"), e, load);
+      return;
+    }
+    const plan = planId && view.plans.find((p) => p.id === planId);
+    if (plan) setDraft(structuredClone(plan), plan.need || "");
+    if (needParam && !view.draft) generate();
+    else draw();
+  };
+  await load();
+  return subscribe((what) => { if (what === "auth") draw(); });
+}
 
-  try {
-    await loadResources();
-  } catch (e) {
-    $("#recBody").innerHTML = errorHTML(e);
-    $("#recBody [data-retry]")?.addEventListener("click", () => render(main));
-    return;
-  }
-  if (state.user) view.mine = await api().mine.list().catch(() => []);
+function setDraft(draft, need = view.need) {
+  Object.assign(view, { draft, need, dirty: false, error: null });
+  const el = $("#need");
+  if (el) el.value = need;
+  syncComposer();
+}
 
-  if (editId && state.user) {
-    const plan = (await api().plans.list().catch(() => [])).find((p) => p.id === editId);
-    if (plan) { view.draft = structuredClone(plan); view.need = plan.need || ""; view.savedId = plan.id; view.dirty = false; needEl.value = view.need; count(); }
-  }
-
-  if (pending && !view.draft) generate($("#genBtn"));
-  else draw();
-
-  unsubAuth?.();
-  unsubAuth = subscribe((what) => { if (what === "auth") draw(); });
-  return () => { unsubAuth?.(); unsubAuth = null; };
+function syncComposer() {
+  const count = $("#needCount");
+  if (!count) return;
+  count.textContent = `${view.need.length} / ${MAX_NEED} 字`;
+  $("#genLabel").textContent = view.draft ? "重新產生推薦" : "產生推薦";
 }
 
 /* ---------- 產生推薦 ---------- */
-async function generate(button) {
+async function generate() {
   const need = view.need.trim();
   if (!need) { $("#need").focus(); toast("先描述一下你的任務。", { error: true }); return; }
   if (view.dirty && !(await confirmDiscard())) return;
   if (!(await requireLogin("登入後就能使用 Gemini 推薦，並把結果存到「我的清單」。"))) return;
-  await withBusy(button, async () => {
+  await withBusy($("#genBtn"), async () => {
     $("#recBody").innerHTML = loadingHTML();
     try {
       const result = await api().ai.recommend(need, state.resources);
-      view.draft = {
+      setDraft({
         title: result.title,
         summary: result.summary,
         need,
         steps: result.steps.map((s) => ({ ...s, ...snapshot(s.resourceId) })),
-      };
-      view.savedId = null;
-      view.dirty = false;
+      }, need);
+      history.replaceState(null, "", "#/ai");
       draw();
       toast(`Gemini 排好了 ${view.draft.steps.length} 個步驟，可以直接修改`);
       $("#planTitle")?.focus();
     } catch (e) {
-      $("#recBody").innerHTML = `<div class="rec-error">${errorHTML(e, false)}</div>`;
-      draw({ keepError: true });
+      view.error = e;
+      draw();
     }
   });
-  const label = $("#genLabel");
-  if (label) label.textContent = view.draft ? "重新產生推薦" : "產生推薦";
+  syncComposer();
 }
 
 function confirmDiscard() {
   return openDialog({ iconName: "refresh", title: "要換一份推薦嗎？", text: "你對目前這份清單的修改還沒儲存，換推薦後會消失。", confirm: "換一份", cancel: "先不要" });
+}
+
+/* 官方資源或自己的私人資源 */
+function lookup(id) {
+  return findResource(id) || view.mine.find((m) => m.id === id) || null;
 }
 
 /* 每一步記下資源的名稱與類型，資源之後被刪除時清單仍看得懂 */
@@ -112,28 +125,25 @@ function snapshot(id) {
   const r = lookup(id);
   return r ? { name: r.name, type: r.type, category: r.category } : {};
 }
-function lookup(id) {
-  return findResource(id) || view.mine.find((m) => m.id === id) || null;
-}
 
 /* ---------- 畫面 ---------- */
-function draw({ keepError = false } = {}) {
+function draw() {
   const body = $("#recBody");
   if (!body) return;
-  const errorBox = keepError ? body.querySelector(".rec-error")?.outerHTML || "" : "";
+  const errorBox = view.error ? `<div class="rec-error">${errorHTML(view.error, false)}</div>` : "";
   if (!view.draft) {
     body.innerHTML = errorBox + startHTML();
     body.querySelectorAll("[data-example]").forEach((b) => (b.onclick = () => {
       view.need = b.dataset.example;
       $("#need").value = view.need;
-      $("#need").dispatchEvent(new Event("input"));
+      syncComposer();
       $("#need").focus();
     }));
     drawRecent();
     return;
   }
   const d = view.draft;
-  body.innerHTML = `
+  body.innerHTML = `${errorBox}
     <div class="rec-layout">
       <article class="plan-card">
         <div class="plan-head">
@@ -148,7 +158,7 @@ function draw({ keepError = false } = {}) {
         <button class="btn-link add-step" id="addStep" ${d.steps.length >= MAX_STEPS ? "disabled" : ""}>${icon("plus", "icon-sm")}自己加入一個工具或 Skill</button>
         <div class="plan-foot">
           <button class="btn-link" id="again">${icon("refresh", "icon-sm")}換個推薦</button>
-          <button class="btn btn-lg btn-primary" id="adopt" data-busy-label="儲存中…">${icon("check", "icon-sm")}${view.savedId ? "儲存修改" : "採用並存到我的清單"}</button>
+          <button class="btn btn-lg btn-primary" id="adopt" data-busy-label="儲存中…">${icon("check", "icon-sm")}${d.id ? "儲存修改" : "採用並存到我的清單"}</button>
         </div>
       </article>
       <aside class="rec-side">
@@ -157,7 +167,6 @@ function draw({ keepError = false } = {}) {
         <p class="side-note">AI 推薦只會從資源庫中挑選工具，內容可能不完全正確，引用資料前請自己確認來源。</p>
       </aside>
     </div>`;
-  if (errorBox) body.insertAdjacentHTML("afterbegin", errorBox);
   bind();
   body.querySelectorAll("[data-action]").forEach(autosize);
   drawRecent();
@@ -169,17 +178,15 @@ function autosize(el) {
 }
 
 function stepHTML(s, i, all) {
-  const r = lookup(s.resourceId);
-  const res = r || { id: s.resourceId, name: s.name || "已移除的資源", type: s.type || "tool", category: s.category || "other" };
-  const cat = categoryById(res.category);
-  const badge = res.type === "skill" ? `<span class="tag tag-success">Skill 範本</span>` : `<span class="tag">${esc(cat.name)}</span>`;
-  const nameEl = r && findResource(r.id) ? `<a href="#/r/${encodeURIComponent(r.id)}">${esc(res.name)}</a>` : esc(res.name);
+  const res = stepResource(s, lookup);
+  const badge = res.type === "skill" ? `<span class="tag tag-success">Skill 範本</span>` : `<span class="tag">${esc(categoryById(res.category).name)}</span>`;
+  const nameEl = findResource(res.id) ? `<a href="#/r/${encodeURIComponent(res.id)}">${esc(res.name)}</a>` : esc(res.name);
   return `
     <li class="step-edit" data-i="${i}">
       <div class="step-order">
-        <button class="icon-btn icon-btn-sm" data-move="-1" aria-label="第 ${i + 1} 步往上移" ${i === 0 ? "disabled" : ""}>${icon("up", "icon-sm")}</button>
+        <button class="icon-btn" data-move="-1" aria-label="第 ${i + 1} 步往上移" ${i === 0 ? "disabled" : ""}>${icon("up", "icon-sm")}</button>
         <span class="step-num" aria-hidden="true">${i + 1}</span>
-        <button class="icon-btn icon-btn-sm" data-move="1" aria-label="第 ${i + 1} 步往下移" ${i === all.length - 1 ? "disabled" : ""}>${icon("down", "icon-sm")}</button>
+        <button class="icon-btn" data-move="1" aria-label="第 ${i + 1} 步往下移" ${i === all.length - 1 ? "disabled" : ""}>${icon("down", "icon-sm")}</button>
       </div>
       <div class="step-main">
         <div class="step-title">${monoHTML(res, "sm")}<h3>${nameEl}</h3>${badge}</div>
@@ -193,39 +200,37 @@ function stepHTML(s, i, all) {
 
 function summaryHTML() {
   const d = view.draft;
-  const used = d.steps.map((s) => lookup(s.resourceId) || { id: s.resourceId, name: s.name || "?", type: s.type || "tool", category: s.category || "other" });
+  const used = d.steps.map((s) => stepResource(s, lookup));
   const tools = used.filter((r) => r.type !== "skill");
-  const skills = used.length - tools.length;
   const allFree = tools.length > 0 && tools.every((r) => /免費/.test(r.price || ""));
-  const status = view.savedId ? (view.dirty ? "有未儲存的修改" : "已儲存") : "尚未儲存";
+  const status = d.id ? (view.dirty ? "有未儲存的修改" : "已儲存") : "尚未儲存";
   return `
     <h2>這份清單</h2>
     <dl class="side-facts">
       <div><dt>步驟</dt><dd>${d.steps.length} 步</dd></div>
       <div><dt>用到的資源</dt><dd class="mono-stack">${used.slice(0, 6).map((r) => monoHTML(r, "sm")).join("") || "—"}</dd></div>
-      <div><dt>工具／Skill</dt><dd>${tools.length} 個工具 · ${skills} 個 Skill</dd></div>
+      <div><dt>工具／Skill</dt><dd>${tools.length} 個工具 · ${used.length - tools.length} 個 Skill</dd></div>
       ${tools.length ? `<div><dt>免費可用</dt><dd class="${allFree ? "ok" : ""}">${allFree ? "都有免費方案" : "部分需付費"}</dd></div>` : ""}
       <div><dt>狀態</dt><dd>${status}</dd></div>
     </dl>`;
 }
 
-async function drawRecent() {
-  const box = $("#recent") || $("#recentStart");
+/* 最近的清單：用載入頁面時取得的清單，不另外查資料庫 */
+function drawRecent() {
+  const box = $("#recent");
   if (!box || !state.user) return;
-  const plans = (await api().plans.list().catch(() => [])).filter((p) => p.id !== view.savedId).slice(0, 3);
-  if (!plans.length || !box.isConnected) return;
+  const plans = view.plans.filter((p) => p.id !== view.draft?.id).slice(0, 3);
+  if (!plans.length) return;
   box.hidden = false;
   box.innerHTML = `
     <h2>最近的清單</h2>
-    <ul class="recent-list">${plans.map((p) => {
-      const first = lookup(p.steps?.[0]?.resourceId) || { id: p.id, name: p.title, type: "tool", category: "other" };
-      return `<li><button class="recent-item" data-open="${esc(p.id)}">${monoHTML({ ...first, name: p.title, id: p.id, type: "tool" }, "sm")}<span><strong>${esc(p.title)}</strong><small>${esc(fmtDate(p.createdAt))} · ${p.steps?.length || 0} 個步驟</small></span>${icon("right", "icon-sm")}</button></li>`;
-    }).join("")}</ul>
+    <ul class="recent-list">${plans.map((p) => `
+      <li><button class="recent-item" data-open="${esc(p.id)}">${monoHTML({ id: p.id, name: p.title, type: "tool" }, "sm")}<span><strong>${esc(p.title)}</strong><small>${esc(fmtDate(p.createdAt))} · ${p.steps?.length || 0} 個步驟</small></span>${icon("right", "icon-sm")}</button></li>`).join("")}</ul>
     <a class="btn-link" href="#/plans">查看全部清單 ${icon("right", "icon-sm")}</a>`;
   box.querySelectorAll("[data-open]").forEach((b) => (b.onclick = async () => {
     if (view.dirty && !(await confirmDiscard())) return;
-    sessionStorage.setItem("aihub.editPlan", b.dataset.open);
-    render($("#main"));
+    view.dirty = false;
+    location.hash = `#/ai?plan=${encodeURIComponent(b.dataset.open)}`;
   }));
 }
 
@@ -240,7 +245,7 @@ function startHTML() {
         <li><span class="step-num">2</span><div><strong>檢查與修改</strong><p>Gemini 排好步驟，你可以改順序、刪掉或加入工具。</p></div></li>
         <li><span class="step-num">3</span><div><strong>採用存檔</strong><p>存到「我的清單」，之後照著做就好。</p></div></li>
       </ol>
-      <div class="side-card rec-recent-start" id="recentStart" hidden></div>
+      <div class="side-card rec-recent-start" id="recent" hidden></div>
     </div>`;
 }
 
@@ -251,7 +256,9 @@ function loadingHTML() {
 /* ---------- 互動 ---------- */
 function bind() {
   const d = view.draft;
+  // touch：只更新右側摘要（打字時用）；mutate：結構改變，整份重畫
   const touch = () => { view.dirty = true; const s = $("#sideSummary"); if (s) s.innerHTML = summaryHTML(); };
+  const mutate = () => { view.dirty = true; draw(); };
 
   $("#planTitle").oninput = (e) => { d.title = e.target.value; touch(); };
   $("#steps").addEventListener("input", (e) => {
@@ -269,22 +276,20 @@ function bind() {
       const j = i + Number(move.dataset.move);
       if (j < 0 || j >= d.steps.length) return;
       [d.steps[i], d.steps[j]] = [d.steps[j], d.steps[i]];
-      view.dirty = true;
-      draw();
+      mutate();
       ($(`#steps [data-i="${j}"] [data-move="${move.dataset.move}"]:not([disabled])`) || $(`#steps [data-i="${j}"] [data-move]:not([disabled])`))?.focus();
       return;
     }
     if (e.target.closest("[data-remove]")) {
       const name = d.steps[i].name || "這一步";
       d.steps.splice(i, 1);
-      view.dirty = true;
-      draw();
+      mutate();
       toast(`已移除 ${name}`);
       ($(`#steps [data-i="${Math.min(i, d.steps.length - 1)}"] [data-remove]`) || $("#addStep"))?.focus();
     }
   });
-  $("#addStep").onclick = openPicker;
-  $("#again").onclick = () => generate($("#genBtn"));
+  $("#addStep").onclick = () => openPicker(mutate);
+  $("#again").onclick = () => generate();
   $("#adopt").onclick = (e) => adopt(e.currentTarget);
 }
 
@@ -296,17 +301,17 @@ async function adopt(button) {
   await withBusy(button, async () => {
     try {
       const plan = {
-        ...(view.savedId ? { id: view.savedId, createdAt: d.createdAt } : {}),
+        ...(d.id ? { id: d.id, createdAt: d.createdAt } : {}),
         title: d.title.trim().slice(0, 40),
         need: (d.need || view.need).trim().slice(0, MAX_NEED),
         summary: d.summary || "",
         steps: d.steps.map((s) => ({ resourceId: s.resourceId, name: s.name || "", type: s.type || "tool", category: s.category || "other", reason: s.reason || "", action: (s.action || "").trim().slice(0, 300), done: Boolean(s.done) })),
       };
       const saved = await api().plans.save(plan);
-      view.savedId = saved.id;
-      d.id = saved.id;
-      d.createdAt = saved.createdAt;
+      Object.assign(d, { id: saved.id, createdAt: saved.createdAt ?? d.createdAt ?? Date.now() });
+      view.plans = [{ ...plan, ...d }, ...view.plans.filter((p) => p.id !== d.id)];
       view.dirty = false;
+      history.replaceState(null, "", `#/ai?plan=${encodeURIComponent(d.id)}`);
       toast(plan.id ? "已儲存修改" : "已存到我的清單");
       draw();
     } catch (e) {
@@ -316,7 +321,7 @@ async function adopt(button) {
 }
 
 /* 自己加入工具：從官方資源與自己的私人資源中挑 */
-function openPicker() {
+function openPicker(onAdd) {
   const d = view.draft;
   const used = new Set(d.steps.map((s) => s.resourceId));
   const pool = [...state.resources, ...view.mine.map((m) => ({ ...m, mine: true }))];
@@ -328,8 +333,7 @@ function openPicker() {
   foot.querySelector("[data-cancel]").onclick = close;
   const list = $("#pickList", body);
   const paint = (q = "") => {
-    const k = q.trim().toLowerCase();
-    const hits = pool.filter((r) => !k || [r.name, r.desc, ...(r.tags || [])].join(" ").toLowerCase().includes(k)).slice(0, 40);
+    const hits = pool.filter((r) => matchesQuery(r, q)).slice(0, 40);
     list.innerHTML = hits.length ? hits.map((r) => `
       <li><button class="picker-item" data-pick="${esc(r.id)}" ${used.has(r.id) ? "disabled" : ""}>
         ${monoHTML(r, "sm")}<span><strong>${esc(r.name)}</strong><small>${r.mine ? "我的資源 · " : ""}${r.type === "skill" ? "Skill 範本" : esc(categoryById(r.category).name)}</small></span>
@@ -340,13 +344,11 @@ function openPicker() {
   $("#pickQ", body).oninput = (e) => paint(e.target.value);
   list.onclick = (e) => {
     const b = e.target.closest("[data-pick]");
-    if (!b || b.disabled) return;
-    const r = pool.find((x) => x.id === b.dataset.pick);
+    const r = b && !b.disabled && pool.find((x) => x.id === b.dataset.pick);
     if (!r) return;
     d.steps.push({ resourceId: r.id, name: r.name, type: r.type, category: r.category, reason: "", action: r.type === "skill" ? "複製這個 Skill 範本，把 { } 裡的文字換成你的內容。" : "" });
-    view.dirty = true;
     close();
-    draw();
+    onAdd();
     $(`#act${d.steps.length - 1}`)?.focus();
   };
 }

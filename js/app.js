@@ -24,9 +24,10 @@ const NAV = [
 let cleanup = null;
 let renderId = 0;
 
-function currentPath() {
-  const h = decodeURIComponent(location.hash.replace(/^#/, "")) || "/";
-  return h.split("?")[0] || "/";
+/* 網址格式：#/路徑?參數，例如 #/ai?need=… 或 #/ai?plan=ID */
+function currentRoute() {
+  const [path, qs = ""] = location.hash.replace(/^#/, "").split("?");
+  return { path: decodeURIComponent(path) || "/", query: new URLSearchParams(qs) };
 }
 
 function renderShell(active) {
@@ -66,14 +67,13 @@ function renderUser() {
   const setOpen = (open) => { menu.hidden = !open; btn.setAttribute("aria-expanded", String(open)); if (open) menu.querySelector("a,button")?.focus(); };
   btn.onclick = (e) => { e.stopPropagation(); setOpen(menu.hidden); };
   menu.addEventListener("keydown", (e) => { if (e.key === "Escape") { setOpen(false); btn.focus(); } });
-  document.addEventListener("click", () => setOpen(false), { once: true });
   $("#logoutBtn").onclick = async () => {
     try { await api().auth.signOut(); toast("已登出"); } catch (e) { toast(errorMessage(e), { error: true }); }
   };
 }
 
 async function route() {
-  const path = currentPath();
+  const { path, query } = currentRoute();
   const match = ROUTES.map((r) => ({ r, m: path.match(r.path) })).find((x) => x.m) || { r: ROUTES[0], m: [] };
   const { r, m } = match;
   const id = ++renderId;
@@ -96,7 +96,7 @@ async function route() {
   try {
     const mod = await import(`./views/${r.view}.js`);
     if (id !== renderId) return;
-    const result = await mod.render(main, { params: m.slice(1) });
+    const result = await mod.render(main, { params: m.slice(1), query });
     if (id !== renderId) { result?.(); return; }
     cleanup = typeof result === "function" ? result : null;
     const h1 = main.querySelector("h1");
@@ -136,17 +136,21 @@ async function start() {
     if (e.target.closest("[data-skip]")) { e.preventDefault(); $("#main").focus(); return; }
     const jump = e.target.closest("[data-scroll]");
     if (jump) document.getElementById(jump.dataset.scroll)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // 點選單以外的地方就關閉帳號選單
+    const menu = $("#userMenu");
+    if (menu && !menu.hidden && !e.target.closest(".user-menu")) { menu.hidden = true; $("#userBtn")?.setAttribute("aria-expanded", "false"); }
   });
   window.addEventListener("hashchange", route);
 
   api().auth.onChange(async (user) => {
     const changed = !state.authReady || state.user?.uid !== user?.uid || state.user?.isAdmin !== user?.isAdmin;
+    if (state.user?.uid !== user?.uid) state.favoritesLoaded = false;
     state.user = user;
     state.authReady = true;
-    state.favoritesLoaded = false;
     try { await loadFavorites(); } catch (e) { console.error(e); }
-    notify("auth");
+    // 身分改變時整頁重畫；否則只通知目前頁面更新
     if (changed) route();
+    else notify("auth");
   });
   if (!state.authReady) route();
 }

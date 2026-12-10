@@ -1,11 +1,12 @@
 /* F5 私人資源、F6 AI 自動整理、F7 推薦到官方資源庫 */
 import { icon } from "../icons.js";
-import { esc, $, toast, withBusy, errorMessage, monoHTML, fmtDate, safeUrl, normalizeTags, toMillis } from "../util.js";
-import { CATEGORIES, UNCATEGORIZED, categoryById } from "../catalog.js";
+import { esc, $, toast, withBusy, errorMessage, monoHTML, fmtDate, safeUrl, normalizeTags, toMillis, copyText, tagsByFrequency } from "../util.js";
+import { categoryById } from "../catalog.js";
 import { state, api, subscribe } from "../store.js";
-import { emptyHTML, errorHTML, openSheet, openDialog, tagEditor } from "../ui.js";
+import { emptyHTML, showLoadError, openSheet, openDialog, tagEditor, typeTabsHTML, typeOptionsHTML, categoryOptionsHTML } from "../ui.js";
 
 const LIMITS = { name: 40, desc: 200, template: 4000, input: 4000 };
+const AI_KEYS = ["name", "desc", "type", "category", "tags"];
 const view = { type: "all", tag: "all", list: [], subs: new Map() };
 
 export async function render(main) {
@@ -29,10 +30,7 @@ async function load() {
     view.subs = latestBySource(subs);
     draw();
   } catch (e) {
-    const box = $("#mineList");
-    if (!box) return;
-    box.innerHTML = errorHTML(e);
-    $("[data-retry]", box)?.addEventListener("click", load);
+    showLoadError($("#mineList"), e, load);
   }
 }
 
@@ -46,11 +44,7 @@ function latestBySource(subs) {
   return map;
 }
 
-function allTags() {
-  const count = new Map();
-  view.list.forEach((r) => (r.tags || []).forEach((t) => count.set(t, (count.get(t) || 0) + 1)));
-  return [...count.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
-}
+const allTags = () => tagsByFrequency(view.list.map((r) => r.tags));
 
 function draw() {
   const box = $("#mineList");
@@ -59,12 +53,11 @@ function draw() {
   const list = view.list;
   const tags = allTags().slice(0, 6);
   if (view.tag !== "all" && !tags.includes(view.tag)) view.tag = "all";
-  const count = (t) => list.filter((r) => t === "all" || r.type === t).length;
 
   tools.hidden = false;
   tools.innerHTML = `
     <div class="segmented" role="group" aria-label="類型">
-      ${[["all", "全部"], ["tool", "AI 工具"], ["skill", "Skill 範本"]].map(([v, l]) => `<button data-type="${v}" aria-pressed="${view.type === v}">${l} ${count(v)}</button>`).join("")}
+      ${typeTabsHTML(view.type, list)}
     </div>
     <div class="mine-tags" role="group" aria-label="依標籤篩選">
       ${tags.map((t) => `<button class="chip" data-tag="${esc(t)}" aria-pressed="${view.tag === t}"># ${esc(t)}</button>`).join("")}
@@ -116,8 +109,8 @@ function rowHTML(res) {
 /* ---------- 新增／編輯面板 ---------- */
 function openEditor(existing = null) {
   const isNew = !existing;
-  const res = existing ? structuredClone(existing) : { type: "tool", name: "", desc: "", category: "other", tags: [], url: "", template: "" };
-  const st = existing ? statusOf(existing) : { label: "私人" };
+  const res = existing || { type: "tool", name: "", desc: "", category: "other", tags: [], url: "", template: "" };
+  const st = statusOf(res);
   const canSubmit = !st.sub || st.sub.status === "rejected";
   let snapshot = null;
 
@@ -143,11 +136,11 @@ function openEditor(existing = null) {
     <div class="field-row">
       <div class="field">
         <label for="fType">類型 <span class="ai-badge" data-ai="type" hidden>${icon("spark", "icon-xs")}AI 建議</span></label>
-        <select id="fType" class="select"><option value="tool">AI 工具</option><option value="skill">Skill 範本</option></select>
+        <select id="fType" class="select">${typeOptionsHTML()}</select>
       </div>
       <div class="field">
         <label for="fCat">分類 <span class="ai-badge" data-ai="category" hidden>${icon("spark", "icon-xs")}AI 建議</span></label>
-        <select id="fCat" class="select">${[...CATEGORIES, UNCATEGORIZED].map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
+        <select id="fCat" class="select">${categoryOptionsHTML()}</select>
       </div>
     </div>
     <div class="field" id="urlField">
@@ -175,26 +168,24 @@ function openEditor(existing = null) {
   };
   f.type.value = res.type;
   f.category.value = categoryById(res.category).id;
-  const tags = tagEditor($("#tagBox", body), { id: "fTags", initial: res.tags, suggestions: allTags(), onChange: () => clearAi("tags") });
+  const tags = tagEditor($("#tagBox", body), { id: "fTags", initial: res.tags, suggestions: allTags(), onChange: () => markAi("tags") });
   const syncType = () => {
     const skill = f.type.value === "skill";
     $("#urlField", body).hidden = skill;
     $("#tplField", body).hidden = !skill;
   };
   syncType();
-  f.type.onchange = () => { syncType(); clearAi("type"); };
-  f.category.onchange = () => clearAi("category");
-  f.name.oninput = () => { clearAi("name"); showError("errName", ""); };
-  f.desc.oninput = () => clearAi("desc");
+  f.type.onchange = () => { syncType(); markAi("type"); };
+  f.category.onchange = () => markAi("category");
+  f.name.oninput = () => { markAi("name"); showError("errName", ""); };
+  f.desc.oninput = () => markAi("desc");
   f.url.oninput = () => showError("errUrl", "");
 
-  function markAi(key, on) {
-    const el = key === "tags" ? $(".tag-input", body) : f[key];
-    el?.classList.toggle("ai-filled", on);
-    const badge = body.querySelector(`[data-ai="${key}"]`);
-    if (badge) badge.hidden = !on;
+  /* 標示哪些欄位是 AI 填的；使用者一改就拿掉標示 */
+  function markAi(key, on = false) {
+    (key === "tags" ? tags.box : f[key]).classList.toggle("ai-filled", on);
+    body.querySelector(`[data-ai="${key}"]`).hidden = !on;
   }
-  function clearAi(key) { markAi(key, false); }
   function showError(id, msg) {
     const el = $(`#${id}`, body);
     el.textContent = msg;
@@ -217,11 +208,11 @@ function openEditor(existing = null) {
       const out = await api().ai.organize(input);
       snapshot = current();
       fill({ ...snapshot, ...out, url: out.url || snapshot.url, template: out.template || snapshot.template, name: out.name || snapshot.name, desc: out.desc || snapshot.desc });
-      ["name", "desc", "type", "category", "tags"].forEach((k) => markAi(k, Array.isArray(out[k]) ? out[k].length > 0 : Boolean(out[k])));
+      AI_KEYS.forEach((k) => markAi(k, Array.isArray(out[k]) ? out[k].length > 0 : Boolean(out[k])));
       $("#aiNote", body).innerHTML = `<div class="notice notice-info ai-note">${icon("check", "icon-sm")}<div>Gemini 已填好下面的欄位，請確認後再儲存。</div><button type="button" class="btn-link" id="undoAi">還原</button></div>`;
       $("#undoAi", body).onclick = () => {
         fill(snapshot);
-        ["name", "desc", "type", "category", "tags"].forEach((k) => markAi(k, false));
+        AI_KEYS.forEach((k) => markAi(k));
         $("#aiNote", body).innerHTML = "";
         toast("已還原成整理前的內容");
       };
@@ -231,19 +222,17 @@ function openEditor(existing = null) {
     }
   });
 
-  $("#copyTpl", body).onclick = async () => {
-    try { await navigator.clipboard.writeText(f.template.value); toast("已複製範本"); }
-    catch { toast("無法複製，請手動選取文字。", { error: true }); }
-  };
+  $("#copyTpl", body).onclick = () => copyText(f.template.value, "已複製範本");
 
   $("#delBtn", body)?.addEventListener("click", async () => {
     const ok = await openDialog({ iconName: "trash", title: `刪除「${existing.name}」？`, text: "刪除後無法復原。已經加入官方資源庫的版本不會被刪除。", confirm: "刪除", danger: true });
     if (!ok) return;
     try {
       await api().mine.remove(existing.id);
+      view.list = view.list.filter((r) => r.id !== existing.id);
       close();
       toast("已刪除");
-      load();
+      draw();
     } catch (err) { toast(errorMessage(err), { error: true }); }
   });
 
@@ -270,10 +259,14 @@ function openEditor(existing = null) {
     try {
       const saved = await api().mine.save(data);
       existing = existing || saved; // 送審失敗後重按儲存，改為更新同一筆，不會重複新增
-      if (submit) await api().submissions.create({ ...data, id: saved.id });
+      view.list = [{ ...data, ...saved, updatedAt: Date.now() }, ...view.list.filter((r) => r.id !== saved.id)];
+      if (submit) {
+        const sub = await api().submissions.create({ ...data, id: saved.id });
+        view.subs.set(saved.id, { ...sub, sourceId: saved.id, status: "pending", createdAt: Date.now() });
+      }
       close();
       toast(submit ? "已儲存，並送出審核" : isNew ? "已新增到我的資源" : "已儲存修改");
-      load();
+      draw();
     } catch (err) {
       toast(errorMessage(err), { error: true });
     }
