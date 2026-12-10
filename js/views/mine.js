@@ -2,14 +2,38 @@
 import { icon } from "../icons.js";
 import { esc, $, toast, withBusy, errorMessage, monoHTML, fmtDate, safeUrl, normalizeTags, toMillis, copyText, tagsByFrequency } from "../util.js";
 import { categoryById } from "../catalog.js";
-import { state, api, subscribe } from "../store.js";
+import { state, api, subscribe, MINE_CACHE_KEY } from "../store.js";
 import { emptyHTML, showLoadError, openSheet, openDialog, tagEditor, typeTabsHTML, typeOptionsHTML, categoryOptionsHTML } from "../ui.js";
 
 const LIMITS = { name: 40, desc: 200, template: 4000, input: 4000 };
 const AI_KEYS = ["name", "desc", "type", "category", "tags"];
 const view = { type: "all", tag: "all", list: [], subs: new Map() };
 
-export async function render(main) {
+/* 上次看到的清單存在這台裝置，下次打開先畫出來，再向 Firebase 讀最新的（登出時清掉） */
+function readCache() {
+  try { return JSON.parse(localStorage.getItem(MINE_CACHE_KEY) || "null"); } catch { return null; }
+}
+function saveCache() {
+  if (!state.user) return;
+  try { localStorage.setItem(MINE_CACHE_KEY, JSON.stringify({ uid: state.user.uid, list: view.list, subs: [...view.subs] })); } catch { /* 空間不足就不快取 */ }
+}
+function useCache(cache) {
+  view.list = cache.list || [];
+  view.subs = new Map(cache.subs || []);
+  draw();
+}
+
+/* 還在確認登入身分時：有上次的清單就先顯示（暫時不能操作） */
+export function preview(main) {
+  const cache = readCache();
+  if (!cache) return;
+  shell(main);
+  useCache(cache);
+  $("#mineTools").inert = true;
+  $("#mineList").inert = true;
+}
+
+function shell(main) {
   main.innerHTML = `
     <div class="container mine-page">
       <header class="page-head">
@@ -19,6 +43,12 @@ export async function render(main) {
       <div class="mine-tools" id="mineTools" hidden></div>
       <div id="mineList"><div class="skeleton" style="height:320px"></div></div>
     </div>`;
+}
+
+export async function render(main) {
+  shell(main);
+  const cache = readCache();
+  if (cache && cache.uid === state.user?.uid) useCache(cache);
   await load();
   return subscribe((what) => { if (what === "auth" && state.user) load(); });
 }
@@ -29,6 +59,7 @@ async function load() {
     view.list = list;
     view.subs = latestBySource(subs);
     draw();
+    saveCache();
   } catch (e) {
     showLoadError($("#mineList"), e, load);
   }
@@ -233,6 +264,7 @@ function openEditor(existing = null) {
       close();
       toast("已刪除");
       draw();
+      saveCache();
     } catch (err) { toast(errorMessage(err), { error: true }); }
   });
 
@@ -267,6 +299,7 @@ function openEditor(existing = null) {
       close();
       toast(submit ? "已儲存，並送出審核" : isNew ? "已新增到我的資源" : "已儲存修改");
       draw();
+      saveCache();
     } catch (err) {
       toast(errorMessage(err), { error: true });
     }

@@ -141,27 +141,26 @@ function drawFeatured() {
 /* 依作業類型：可橫向滑動的大卡片，點了就篩選下方的所有資源 */
 function drawTypes() {
   const el = $("#typeScroll");
-  el.innerHTML = CATEGORIES.map((c, i) => {
+  el.innerHTML = CATEGORIES.map((c) => {
     const items = state.resources.filter((r) => r.category === c.id);
     if (!items.length) return "";
-    return `<button type="button" class="type-card${i % 3 === 1 ? " type-dark" : ""}" data-pick="${c.id}">
+    return `<button type="button" class="type-card" data-pick="${c.id}" style="--photo:url(${esc(new URL(`images/type-${c.id}.jpg?v=1`, location.href).href)})">
       <small>${items.length} 項</small>
       <strong>${esc(c.name)}</strong>
-      <span class="type-names">${items.slice(0, 3).map((r) => esc(r.name)).join("、")}</span>
-      ${deviceArt(c.id, items)}
+      <span class="type-names">${items.slice(0, 3).map((r) => esc(r.name)).join("、")}${items.length > 3 ? ` <span class="nowrap">等 ${items.length} 項</span>` : ""}</span>
+      ${typeIcons(items)}
     </button>`;
   }).join("");
 }
 
-/* 類型卡片下半部的商品圖：筆電＋手機，螢幕裡放這一類的工具圖示（只用 AI 工具，避免範本圖示重複） */
-function deviceArt(catId, items) {
+/* 類型卡片左下角的工具圖示列：只放 AI 工具（範本色塊會重複），同一個工具不重複出現 */
+function typeIcons(items) {
   const tools = items.filter((r) => r.type === "tool");
-  const icons = (tools.length ? tools : items).slice(0, 4);
-  return `<span class="type-art" style="--g:var(--cat-${catId})" aria-hidden="true">
-    <span class="laptop"><span class="laptop-screen"><span>${icons.map((r) => monoHTML(r)).join("")}</span></span><span class="laptop-base"></span></span>
-    <span class="phone"><span>${monoHTML(icons[0])}</span></span>
-  </span>`;
+  const seen = new Set();
+  const icons = (tools.length ? tools : items).filter((r) => { const k = logoKey(r); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 4);
+  return `<span class="type-icons" aria-hidden="true">${icons.map((r) => monoHTML(r)).join("")}</span>`;
 }
+const logoKey = (r) => { try { return new URL(r.url).hostname; } catch { return r.id; } };
 
 /* 工具圖示牆：兩排官方圖示反方向緩慢捲動（純裝飾，報讀器略過） */
 function drawLogoWall() {

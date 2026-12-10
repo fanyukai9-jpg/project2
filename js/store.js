@@ -80,3 +80,9 @@ export const findResource = (id) => index.get(id);
 export function stepResource(step, lookup = findResource) {
   return lookup(step.resourceId) || { id: step.resourceId, name: step.name || "已移除的資源", type: step.type || "tool", category: step.category || "other", removed: true };
 }
+
+/* 我的資源的本機快取（views/mine.js 讀寫），登出時清掉，免得下一個人看到 */
+export const MINE_CACHE_KEY = "aihub.mine.v1";
+export function clearMineCache() {
+  try { localStorage.removeItem(MINE_CACHE_KEY); } catch { /* 忽略 */ }
+}
