@@ -2,6 +2,7 @@
 import { icon } from "../icons.js";
 import { esc, $, toast, errorMessage, fmtDate, copyText } from "../util.js";
 import { api, loadResources, stepResource } from "../store.js";
+import { openLinkHTML } from "../applinks.js";
 import { emptyHTML, showLoadError, openDialog } from "../ui.js";
 
 let plans = [];
@@ -112,6 +113,7 @@ function routeHTML(p, steps, done) {
         <p>${s.action ? esc(s.action) : `<span class="muted">（還沒寫這一步要做什麼）</span>`}</p>
         <div class="st-actions">
           <button class="btn btn-sm ${s.done ? "btn-secondary" : "btn-primary"}" data-done="${esc(p.id)}" data-i="${sel}">${s.done ? "取消完成" : "完成這一站"}</button>
+          ${res.removed ? "" : openLinkHTML(res, "open-pill")}
           ${res.template ? `<button class="btn btn-sm btn-secondary" data-copy-tpl="${esc(res.id)}">${icon("copy", "icon-sm")}複製範本</button>` : ""}
         </div>
       </div>

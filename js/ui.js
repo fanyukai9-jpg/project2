@@ -3,6 +3,7 @@ import { icon } from "./icons.js";
 import { esc, monoHTML, catStyle, kindHTML, toast, errorMessage, normalizeTags, $ } from "./util.js";
 import { categoryById, CATEGORIES, UNCATEGORIZED, TYPES } from "./catalog.js";
 import { state, api, notify, loadFavorites } from "./store.js";
+import { openLinkHTML } from "./applinks.js";
 
 export function cardHTML(res, { showFav = true, extraTags = [], actions = "", showTags = false } = {}) {
   const tags = [...extraTags.map((t) => ["# " + t, "tag tag-accent"]), [categoryById(res.category).name, "tag"], ...(res.tags || []).slice(0, 2).map((t) => [t, "tag"])];
@@ -17,6 +18,7 @@ export function cardHTML(res, { showFav = true, extraTags = [], actions = "", sh
       <p>${esc(res.desc)}</p>
       <div class="tags">${tags.slice(0, Math.max(3, extraTags.length + 1)).map(([t, cls]) => `<span class="${cls}">${esc(t)}</span>`).join("")}</div>
       ${actions ? `<div class="card-actions">${actions}</div>` : ""}
+      ${openLinkHTML(res, "open-pill card-open")}
     </article>`;
 }
 

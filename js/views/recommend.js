@@ -4,6 +4,7 @@ import { icon } from "../icons.js";
 import { esc, $, toast, withBusy, errorMessage, monoHTML, fmtDate, matchesQuery, copyText } from "../util.js";
 import { categoryById } from "../catalog.js";
 import { state, api, loadResources, findResource, stepResource, subscribe } from "../store.js";
+import { openLinkHTML } from "../applinks.js";
 import { requireLogin, openSheet, openDialog, errorHTML, showLoadError } from "../ui.js";
 
 const MAX_NEED = 500;
@@ -190,7 +191,7 @@ function stepHTML(s, i, all) {
         <button class="icon-btn" data-move="1" aria-label="第 ${i + 1} 步往下移" ${i === all.length - 1 ? "disabled" : ""}>${icon("down", "icon-sm")}</button>
       </div>
       <div class="step-main">
-        <div class="step-title">${monoHTML(res, "sm")}<h3>${nameEl}</h3>${badge}</div>
+        <div class="step-title">${monoHTML(res, "sm")}<h3>${nameEl}</h3>${badge}${openLinkHTML(res, "open-pill step-open")}</div>
         ${s.reason ? `<p class="step-reason">${esc(s.reason)}</p>` : ""}
         <label class="sr-only" for="act${i}">第 ${i + 1} 步要做的事</label>
         <textarea class="textarea step-action" id="act${i}" data-action maxlength="300" rows="2" placeholder="這一步你要做什麼？">${esc(s.action)}</textarea>
