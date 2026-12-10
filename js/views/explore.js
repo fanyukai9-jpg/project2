@@ -1,5 +1,5 @@
 /* F1 探索頁：搜尋、分類篩選、精選與資源卡片 */
-import { icon } from "../icons.js";
+import { icon, GEMINI } from "../icons.js";
 import { esc, $, $$, debounce, monoHTML, matchesQuery } from "../util.js";
 import { CATEGORIES } from "../catalog.js";
 import { state, loadResources, subscribe } from "../store.js";
@@ -18,7 +18,7 @@ export async function render(main) {
       <div class="hero-ctas"><a class="btn btn-lg btn-primary" href="#/ai">開始 AI 推薦</a><button class="btn-link" data-scroll="all">瀏覽資源庫 ${icon("right", "icon-sm")}</button></div>
       <form class="ask" id="askForm" role="search">
         <label for="askInput" class="sr-only">描述你的任務</label>
-        ${icon("spark")}
+        ${GEMINI}
         <input id="askInput" maxlength="500" autocomplete="off" placeholder="描述你的任務，例如：下週要交 3000 字報告，還要上台簡報">
         <button class="ask-go" type="submit" aria-label="產生 AI 推薦">${icon("send", "icon-sm")}</button>
       </form>
@@ -28,8 +28,8 @@ export async function render(main) {
     <div class="logo-wall" id="logoWall" aria-hidden="true"></div>
 
     <div class="cats container" role="group" aria-label="依分類篩選">
-      ${[{ id: "all", name: "全部", icon: "grid" }, ...CATEGORIES].map((c) => `
-        <button class="cat" data-cat="${c.id}" aria-pressed="${view.cat === c.id}"><span class="cat-icon">${icon(c.icon, "icon-lg")}</span>${esc(c.name)}</button>`).join("")}
+      ${[{ id: "all", name: "全部" }, ...CATEGORIES].map((c) => `
+        <button class="cat" data-cat="${c.id}" aria-pressed="${view.cat === c.id}">${esc(c.name)}</button>`).join("")}
     </div>
 
     <section class="features" id="features" aria-label="本週精選"></section>
@@ -140,7 +140,7 @@ function drawResults() {
   $("#meta").textContent = "";
   if (!list.length) {
     box.innerHTML = emptyHTML({
-      iconName: "search", title: "找不到符合的資源",
+      title: "找不到符合的資源",
       text: "換個關鍵字，或直接描述你的作業，讓 AI 幫你推薦。",
       action: `<div style="display:flex;gap:12px;justify-content:center"><button class="btn btn-secondary" data-clear>清除篩選</button><a class="btn btn-primary" href="#/ai">去 AI 推薦</a></div>`,
     });

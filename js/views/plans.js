@@ -11,7 +11,7 @@ export async function render(main) {
     <div class="container plans-page">
       <header class="page-head plans-head">
         <div><h1>我的清單</h1><p>採用過的 AI 推薦都在這裡，做完一步就勾一步。</p></div>
-        <a class="btn btn-primary" href="#/ai">${icon("spark", "icon-sm")}新的推薦</a>
+        <a class="btn btn-primary" href="#/ai">新的推薦</a>
       </header>
       <div id="planList"><div class="skeleton" style="height:280px"></div></div>
     </div>`;
@@ -31,7 +31,7 @@ function draw() {
   const box = $("#planList");
   if (!box) return;
   if (!plans.length) {
-    box.innerHTML = emptyHTML({ iconName: "list", title: "還沒有清單", text: "描述你的作業，Gemini 會排好步驟；按「採用」後就會存到這裡。", action: `<a class="btn btn-primary" href="#/ai">${icon("spark", "icon-sm")}開始 AI 推薦</a>` });
+    box.innerHTML = emptyHTML({ title: "還沒有清單", text: "描述你的作業，Gemini 會排好步驟；按「採用」後就會存到這裡。", action: `<a class="btn btn-primary" href="#/ai">開始 AI 推薦</a>` });
     return;
   }
   box.innerHTML = `<div class="plan-grid">${plans.map(planHTML).join("")}</div>`;

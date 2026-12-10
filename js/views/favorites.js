@@ -51,7 +51,7 @@ function draw() {
   filter.querySelectorAll("[data-tag]").forEach((b) => (b.onclick = () => { view.tag = b.dataset.tag; draw(); }));
 
   if (!list.length) {
-    box.innerHTML = emptyHTML({ iconName: "star", title: "還沒有收藏", text: "在探索頁按下工具卡片右上角的星號，就會出現在這裡。", action: `<a class="btn btn-primary" href="#/">去探索工具</a>` });
+    box.innerHTML = emptyHTML({ title: "還沒有收藏", text: "在探索頁按下工具卡片右上角的星號，就會出現在這裡。", action: `<a class="btn btn-primary" href="#/">去探索工具</a>` });
     return;
   }
   const shown = view.tag === "all" ? list : list.filter(({ fav }) => (fav.tags || []).includes(view.tag));

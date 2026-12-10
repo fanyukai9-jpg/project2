@@ -68,14 +68,14 @@ function draw() {
   $("#addBtn").onclick = () => openEditor();
 
   if (!list.length) {
-    box.innerHTML = emptyHTML({ iconName: "folder", title: "還沒有私人資源", text: "貼上一個網址或一段提示詞，Gemini 會幫你填好名稱、簡介、分類和標籤。", action: `<button class="btn btn-primary" data-first>${icon("spark", "icon-sm")}新增第一個資源</button>` });
+    box.innerHTML = emptyHTML({ title: "還沒有私人資源", text: "貼上一個網址或一段提示詞，Gemini 會幫你填好名稱、簡介、分類和標籤。", action: `<button class="btn btn-primary" data-first>新增第一個資源</button>` });
     $("[data-first]", box).onclick = () => openEditor();
     return;
   }
   const shown = list.filter((r) => (view.type === "all" || r.type === view.type) && (view.tag === "all" || (r.tags || []).includes(view.tag)));
   box.innerHTML = shown.length
     ? `<ul class="mine-list">${shown.map(rowHTML).join("")}</ul>`
-    : emptyHTML({ iconName: "search", title: "沒有符合的資源", text: "換個類型或標籤看看。" });
+    : emptyHTML({ title: "沒有符合的資源", text: "換個類型或標籤看看。" });
   box.querySelectorAll("[data-open]").forEach((b) => (b.onclick = () => openEditor(view.list.find((r) => r.id === b.dataset.open))));
 }
 
@@ -120,26 +120,26 @@ function openEditor(existing = null) {
       <label for="aiInput">貼上網址或提示詞</label>
       <div class="ai-row">
         <div class="input-icon">${icon("link", "icon-sm")}<textarea id="aiInput" class="textarea" rows="1" maxlength="${LIMITS.input}" placeholder="https://… 或一段你常用的提示詞"></textarea></div>
-        <button type="button" class="btn btn-outline" id="aiBtn" data-busy-label="整理中…">${icon("spark", "icon-sm")}AI 幫我整理</button>
+        <button type="button" class="btn btn-outline" id="aiBtn" data-busy-label="整理中…">AI 幫我整理</button>
       </div>
     </div>
     <div id="aiNote"></div>
     <div class="field">
-      <label for="fName"><span>名稱 <small class="req">必填</small></span><span class="ai-badge" data-ai="name" hidden>${icon("spark", "icon-xs")}AI 建議</span></label>
+      <label for="fName"><span>名稱 <small class="req">必填</small></span><span class="ai-badge" data-ai="name" hidden>AI 建議</span></label>
       <input id="fName" class="input" maxlength="${LIMITS.name}" value="${esc(res.name)}" required>
       <p class="field-error" id="errName" hidden></p>
     </div>
     <div class="field">
-      <label for="fDesc">簡介 <span class="ai-badge" data-ai="desc" hidden>${icon("spark", "icon-xs")}AI 建議</span></label>
+      <label for="fDesc">簡介 <span class="ai-badge" data-ai="desc" hidden>AI 建議</span></label>
       <textarea id="fDesc" class="textarea" rows="3" maxlength="${LIMITS.desc}">${esc(res.desc)}</textarea>
     </div>
     <div class="field-row">
       <div class="field">
-        <label for="fType">類型 <span class="ai-badge" data-ai="type" hidden>${icon("spark", "icon-xs")}AI 建議</span></label>
+        <label for="fType">類型 <span class="ai-badge" data-ai="type" hidden>AI 建議</span></label>
         <select id="fType" class="select">${typeOptionsHTML()}</select>
       </div>
       <div class="field">
-        <label for="fCat">分類 <span class="ai-badge" data-ai="category" hidden>${icon("spark", "icon-xs")}AI 建議</span></label>
+        <label for="fCat">分類 <span class="ai-badge" data-ai="category" hidden>AI 建議</span></label>
         <select id="fCat" class="select">${categoryOptionsHTML()}</select>
       </div>
     </div>
@@ -153,7 +153,7 @@ function openEditor(existing = null) {
       <textarea id="fTpl" class="textarea mono-text" rows="6" maxlength="${LIMITS.template}" placeholder="用 { } 標出要替換的地方，例如：請幫我把 {主題} 整理成大綱">${esc(res.template || "")}</textarea>
     </div>
     <div class="field">
-      <label for="fTags">標籤 <span class="ai-badge" data-ai="tags" hidden>${icon("spark", "icon-xs")}AI 建議</span></label>
+      <label for="fTags">標籤 <span class="ai-badge" data-ai="tags" hidden>AI 建議</span></label>
       <div id="tagBox"></div>
     </div>
     ${canSubmit
