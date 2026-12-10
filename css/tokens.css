@@ -11,6 +11,16 @@
   --color-faint: #86868b;
   --color-line: #d2d2d7;
   --color-line-2: #e8e8ed;
+  --color-fill: #e8e8ed;          /* 次要按鈕、分段控制底色 */
+  --color-fill-hover: #dedee3;
+  --color-on-ink: #ffffff;        /* 放在 --color-ink 底色上的文字 */
+  --color-ink-hover: #333336;
+  --color-nav-bg: rgba(251, 251, 253, 0.86);
+  --color-overlay: rgba(0, 0, 0, 0.32);
+  --color-hover-tint: rgba(0, 0, 0, 0.04);
+  --color-skeleton-1: #f0f0f3;
+  --color-skeleton-2: #e8e8ed;
+  --color-logo-tile: #ffffff;     /* 官方圖示底板，深色模式也保持白色讓 Logo 清楚 */
 
   /* 色彩：品牌與狀態 */
   --color-accent: #0071e3;
@@ -27,6 +37,10 @@
   --color-danger-soft: #fdeaea;
   --color-star: #ff9f0a;
   --color-selection: #cfe3fb;
+  --color-ai-fill: #f7fbff;
+  --color-ai-line: #b3d4f7;
+  --color-star-idle: #c7c7cc;
+  --color-banner-line: #f3dfc1;
 
   /* 字型 */
   --font-text: "Inter", "Noto Sans TC", -apple-system, BlinkMacSystemFont, "PingFang TC", "Microsoft JhengHei", sans-serif;
@@ -81,7 +95,101 @@
 
   /* 動態 */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
   --duration-fast: 150ms;
   --duration-base: 240ms;
   --duration-slow: 420ms;
+  --duration-reveal: 800ms;
+
+  color-scheme: light;
+}
+
+/* 深色模式：沒有手動選擇時跟隨系統；手動選擇存在 <html data-theme>（見檔案最後） */
+}
+:root[data-theme="dark"] { --_dark: 1; }
+
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-bg: #000000;
+    --color-bg-alt: #161617;
+    --color-surface: #1c1c1e;
+    --color-ink: #f5f5f7;
+    --color-ink-2: #d2d2d7;
+    --color-muted: #a1a1a6;
+    --color-faint: #86868b;
+    --color-line: #424245;
+    --color-line-2: #2c2c2e;
+    --color-fill: #2c2c2e;
+    --color-fill-hover: #3a3a3c;
+    --color-on-ink: #1d1d1f;
+    --color-ink-hover: #ffffff;
+    --color-nav-bg: rgba(22, 22, 23, 0.8);
+    --color-overlay: rgba(0, 0, 0, 0.6);
+    --color-hover-tint: rgba(255, 255, 255, 0.06);
+    --color-skeleton-1: #1c1c1e;
+    --color-skeleton-2: #2c2c2e;
+    --color-accent: #0071e3;
+    --color-accent-hover: #0077ed;
+    --color-accent-text: #2997ff;
+    --color-accent-soft: rgba(41, 151, 255, 0.16);
+    --color-focus: #2997ff;
+    --ring-focus: 0 0 0 4px rgba(41, 151, 255, 0.28);
+    --color-success: #30d158;
+    --color-success-soft: rgba(48, 209, 88, 0.16);
+    --color-warning: #ffb340;
+    --color-warning-soft: rgba(255, 179, 64, 0.14);
+    --color-danger: #ff6961;
+    --color-danger-soft: rgba(255, 105, 97, 0.16);
+    --color-selection: rgba(41, 151, 255, 0.4);
+    --color-ai-fill: rgba(41, 151, 255, 0.08);
+    --color-ai-line: rgba(41, 151, 255, 0.5);
+    --color-star-idle: #636366;
+    --color-banner-line: rgba(255, 179, 64, 0.25);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+    --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.45);
+    --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.7);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #000000;
+  --color-bg-alt: #161617;
+  --color-surface: #1c1c1e;
+  --color-ink: #f5f5f7;
+  --color-ink-2: #d2d2d7;
+  --color-muted: #a1a1a6;
+  --color-faint: #86868b;
+  --color-line: #424245;
+  --color-line-2: #2c2c2e;
+  --color-fill: #2c2c2e;
+  --color-fill-hover: #3a3a3c;
+  --color-on-ink: #1d1d1f;
+  --color-ink-hover: #ffffff;
+  --color-nav-bg: rgba(22, 22, 23, 0.8);
+  --color-overlay: rgba(0, 0, 0, 0.6);
+  --color-hover-tint: rgba(255, 255, 255, 0.06);
+  --color-skeleton-1: #1c1c1e;
+  --color-skeleton-2: #2c2c2e;
+  --color-accent: #0071e3;
+  --color-accent-hover: #0077ed;
+  --color-accent-text: #2997ff;
+  --color-accent-soft: rgba(41, 151, 255, 0.16);
+  --color-focus: #2997ff;
+  --ring-focus: 0 0 0 4px rgba(41, 151, 255, 0.28);
+  --color-success: #30d158;
+  --color-success-soft: rgba(48, 209, 88, 0.16);
+  --color-warning: #ffb340;
+  --color-warning-soft: rgba(255, 179, 64, 0.14);
+  --color-danger: #ff6961;
+  --color-danger-soft: rgba(255, 105, 97, 0.16);
+  --color-selection: rgba(41, 151, 255, 0.4);
+  --color-ai-fill: rgba(41, 151, 255, 0.08);
+  --color-ai-line: rgba(41, 151, 255, 0.5);
+  --color-star-idle: #636366;
+  --color-banner-line: rgba(255, 179, 64, 0.25);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.5);
+  --shadow-md: 0 2px 6px rgba(0, 0, 0, 0.3), 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 20px 60px rgba(0, 0, 0, 0.7);
 }

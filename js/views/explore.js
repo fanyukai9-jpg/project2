@@ -4,6 +4,7 @@ import { esc, $, $$, debounce, monoHTML, matchesQuery } from "../util.js";
 import { CATEGORIES } from "../catalog.js";
 import { state, loadResources, subscribe } from "../store.js";
 import { cardHTML, skeletonGrid, emptyHTML, errorHTML, typeTabsHTML } from "../ui.js";
+import { splitHeadline } from "../motion.js";
 
 const PAGE = 12;
 const HINTS = ["寫期末報告", "讀英文論文", "Python 除錯", "考前複習"];
@@ -23,6 +24,8 @@ export async function render(main) {
       </form>
       <div class="hints">${HINTS.map((h) => `<button class="chip" type="button" data-hint="${esc(h)}">${esc(h)}</button>`).join("")}</div>
     </section>
+
+    <div class="logo-wall" id="logoWall" aria-hidden="true"></div>
 
     <div class="cats container" role="group" aria-label="依分類篩選">
       ${[{ id: "all", name: "全部", icon: "grid" }, ...CATEGORIES].map((c) => `
@@ -49,6 +52,7 @@ export async function render(main) {
       <div id="results">${skeletonGrid()}</div>
     </section>`;
 
+  splitHeadline($(".hero h1", main));
   const go = (text) => { location.hash = `#/ai?need=${encodeURIComponent(text)}`; };
   $("#askForm").onsubmit = (e) => {
     e.preventDefault();
@@ -83,6 +87,7 @@ export async function render(main) {
   async function load() {
     try {
       await loadResources();
+      drawLogoWall();
       drawFeatures();
       drawResults();
     } catch (e) {
@@ -134,4 +139,21 @@ function drawFeatures() {
         ${(r.steps || []).slice(0, 4).map((s, n) => `<div class="shot-row"><span class="shot-num">${n + 1}</span><div>${esc(s)}</div></div>`).join("")}
       </div>
     </article>`).join("")}</div>`;
+}
+
+/* 首頁工具圖示牆：兩排官方圖示反方向緩慢捲動（純裝飾，報讀器略過） */
+function drawLogoWall() {
+  const el = $("#logoWall");
+  if (!el) return;
+  const tools = state.resources.filter((r) => r.type === "tool" && r.url);
+  if (tools.length < 6) { el.remove(); return; }
+  const half = Math.ceil(tools.length / 2);
+  const row = (list, reverse) => {
+    // 每份至少約 2000px 寬，大螢幕也不會出現空白；內容放兩份，捲到一半時無縫接回開頭
+    const once = list.map((r) => `<span class="logo-tile" title="${esc(r.name)}">${monoHTML(r)}</span>`).join("");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return `<div class="logo-track"><div class="logo-set">${once}</div></div>`;
+    const tiles = once.repeat(Math.max(1, Math.ceil(2000 / (list.length * 92))));
+    return `<div class="logo-track${reverse ? " reverse" : ""}"><div class="logo-set">${tiles}</div><div class="logo-set dup">${tiles}</div></div>`;
+  };
+  el.innerHTML = row(tools.slice(0, half), false) + row(tools.slice(half), true);
 }
