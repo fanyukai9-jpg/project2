@@ -148,9 +148,19 @@ function drawTypes() {
       <small>${items.length} 項</small>
       <strong>${esc(c.name)}</strong>
       <span class="type-names">${items.slice(0, 3).map((r) => esc(r.name)).join("、")}</span>
-      <span class="type-icons">${items.slice(0, 4).map((r) => monoHTML(r)).join("")}</span>
+      ${deviceArt(c.id, items)}
     </button>`;
   }).join("");
+}
+
+/* 類型卡片下半部的商品圖：筆電＋手機，螢幕裡放這一類的工具圖示（只用 AI 工具，避免範本圖示重複） */
+function deviceArt(catId, items) {
+  const tools = items.filter((r) => r.type === "tool");
+  const icons = (tools.length ? tools : items).slice(0, 4);
+  return `<span class="type-art" style="--g:var(--cat-${catId})" aria-hidden="true">
+    <span class="laptop"><span class="laptop-screen"><span>${icons.map((r) => monoHTML(r)).join("")}</span></span><span class="laptop-base"></span></span>
+    <span class="phone"><span>${monoHTML(icons[0])}</span></span>
+  </span>`;
 }
 
 /* 工具圖示牆：兩排官方圖示反方向緩慢捲動（純裝飾，報讀器略過） */

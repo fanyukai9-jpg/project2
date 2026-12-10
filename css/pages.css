@@ -382,7 +382,17 @@ main:has(> .hero-tile) { padding-top: 0; }
 .type-card small { font-size: 12px; font-weight: 600; color: var(--color-muted); }
 .type-card strong { font: 600 28px/1.14 var(--font-display); letter-spacing: -0.01em; margin-top: var(--space-2); }
 .type-card .type-names { font-size: 15px; color: var(--color-muted); margin-top: var(--space-2); line-height: 1.4; }
-.type-card .type-icons { margin-top: auto; align-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+.type-card { position: relative; overflow: hidden; }
+/* 類型卡片商品圖：筆電＋手機 */
+.type-art { position: absolute; left: 0; right: 0; bottom: 0; height: 60%; pointer-events: none; }
+.type-art .laptop { position: absolute; left: 50%; bottom: 0; width: min(250px, 80%); transform: translateX(-60%); }
+.laptop-screen { display: block; aspect-ratio: 16 / 10; border-radius: 12px 12px 0 0; background: #0b0b0c; padding: 7px 7px 0; box-shadow: 0 18px 36px rgba(0, 0, 0, 0.18); }
+.laptop-screen > span { height: 100%; border-radius: 5px 5px 0 0; background: linear-gradient(160deg, var(--g), color-mix(in srgb, var(--g) 55%, #5e5ce6)); display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 8px; padding: 10px 34px 10px 10px; }
+.laptop-screen .mono { width: 36px; height: 36px; border-radius: 9px; font-size: 15px; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2); }
+.laptop-base { display: block; height: 0; }
+.type-art .phone { position: absolute; right: 8%; bottom: -28px; width: 76px; aspect-ratio: 1 / 2.05; border-radius: 20px; background: #0b0b0c; padding: 5px; box-shadow: 0 18px 36px rgba(0, 0, 0, 0.25); }
+.type-art .phone > span { height: 100%; border-radius: 15px; background: linear-gradient(200deg, var(--g), color-mix(in srgb, var(--g) 55%, #5e5ce6)); display: grid; place-items: center; }
+.type-art .phone .mono { width: 38px; height: 38px; border-radius: 9px; font-size: 16px; }
 .type-dark { background: #000; color: #f5f5f7; }
 .type-dark small, .type-dark .type-names { color: #a1a1a6; }
 .all { padding-top: var(--space-12); }
@@ -404,10 +414,6 @@ main:has(> .hero-tile) { padding-top: 0; }
 }
 
 /* ---------- 手機版（≤600px） ---------- */
-@media (max-width: 900px) {
-  .type-card .type-icons { flex-wrap: nowrap; gap: 10px; }
-  .type-card .type-icons .mono { width: 48px; height: 48px; border-radius: 12px; font-size: 20px; }
-}
 @media (max-width: 600px) {
   /* 首頁精選：左右滑的圓角卡片 */
   .tile-grid { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--space-5); padding: 0 var(--space-5) var(--space-2); scrollbar-width: none; }
