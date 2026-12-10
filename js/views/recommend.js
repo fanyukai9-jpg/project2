@@ -5,7 +5,6 @@ import { esc, $, toast, withBusy, errorMessage, monoHTML, fmtDate, matchesQuery,
 import { categoryById } from "../catalog.js";
 import { state, api, loadResources, findResource, stepResource, subscribe } from "../store.js";
 import { requireLogin, openSheet, openDialog, errorHTML, showLoadError } from "../ui.js";
-import { splitHeadline } from "../motion.js";
 
 const MAX_NEED = 500;
 const MAX_STEPS = 8;
@@ -43,7 +42,6 @@ export async function render(main, { query } = {}) {
     </section>
     <section class="container rec-body" id="recBody"></section>`;
 
-  splitHeadline($(".rec-hero h1", main));
   const needEl = $("#need");
   needEl.oninput = () => { view.need = needEl.value; syncComposer(); };
   needEl.onkeydown = (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); $("#composer").requestSubmit(); } };

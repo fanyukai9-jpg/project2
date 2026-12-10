@@ -62,28 +62,3 @@ export function pageIn(main) {
   main.classList.add("page-in");
 }
 
-/* 標題逐字出現：保留 <br>，螢幕報讀器讀整句 */
-export function splitHeadline(el) {
-  if (!el || reduced.matches || el.dataset.split) return;
-  el.dataset.split = "1";
-  el.setAttribute("aria-label", el.textContent.replace(/\s+/g, " ").trim());
-  let i = 0;
-  const walk = (node) => {
-    for (const child of [...node.childNodes]) {
-      if (child.nodeType === 3) {
-        const frag = document.createDocumentFragment();
-        for (const ch of child.textContent) {
-          const s = document.createElement("span");
-          s.className = "ch";
-          s.setAttribute("aria-hidden", "true");
-          s.style.setProperty("--i", i++);
-          s.textContent = ch;
-          frag.append(s);
-        }
-        child.replaceWith(frag);
-      } else if (child.nodeType === 1 && child.tagName !== "BR") walk(child);
-    }
-  };
-  walk(el);
-  el.classList.add("split");
-}
