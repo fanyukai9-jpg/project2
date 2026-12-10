@@ -68,17 +68,27 @@ export function monoHTML(res, size = "") {
    其他網域才向 Google 圖示服務取得（只送出網域名稱）
    載入失敗或只拿到預設小圖時，app.js 會移除圖片，退回字母方塊 */
 const LOCAL_LOGOS = {
-  "aistudio.google.com": "png", "chatgpt.com": "png", "claude.ai": "png", "consensus.app": "png",
-  "elicit.com": "png", "gamma.app": "jpg", "gemini.google.com": "png", "github.com": "png",
-  "notebooklm.google.com": "png", "quizlet.com": "png", "www.canva.com": "jpg", "www.capcut.com": "png",
-  "www.deepl.com": "png", "www.descript.com": "png", "www.grammarly.com": "png", "www.napkin.ai": "png",
-  "www.notion.com": "png", "www.perplexity.ai": "png",
+  "aistudio.google.com": "png", "apps.ankiweb.net": "png", "bolt.new": "png", "chat.deepseek.com": "png",
+  "chatgpt.com": "png", "claude.ai": "png", "consensus.app": "png", "copilot.microsoft.com": "png",
+  "cursor.com": "png", "elevenlabs.io": "png", "elicit.com": "png", "elsaspeak.com": "png",
+  "gamma.app": "jpg", "gemini.google.com": "png", "github.com": "png", "grok.com": "png",
+  "ideogram.ai": "png", "jenni.ai": "png", "lovable.dev": "jpg", "miro.com": "png",
+  "notebooklm.google.com": "png", "obsidian.md": "jpg", "otter.ai": "png", "papago.naver.com": "png",
+  "photomath.com": "png", "quillbot.com": "png", "quizlet.com": "png", "replit.com": "png",
+  "runwayml.com": "png", "scholar.google.com": "png", "scispace.com": "png", "scite.ai": "png",
+  "suno.com": "png", "translate.google.com": "png", "v0.app": "png", "windsurf.com": "png",
+  "www.adobe.com": "png", "www.beautiful.ai": "png", "www.canva.com": "jpg", "www.capcut.com": "png",
+  "www.connectedpapers.com": "png", "www.deepl.com": "png", "www.descript.com": "png", "www.duolingo.com": "png",
+  "www.figma.com": "png", "www.forestapp.cc": "png", "www.goodnotes.com": "png", "www.grammarly.com": "png",
+  "www.khanmigo.ai": "png", "www.napkin.ai": "png", "www.notion.com": "png", "www.perplexity.ai": "png",
+  "www.remove.bg": "png", "www.researchrabbit.ai": "png", "www.semanticscholar.org": "png", "www.wolframalpha.com": "png",
+  "www.wordtune.com": "png", "www.zotero.org": "png",
 };
 export function logoUrl(url) {
   const safe = safeUrl(url);
   if (!safe) return "";
   const host = new URL(safe).hostname;
-  if (Object.hasOwn(LOCAL_LOGOS, host)) return `icons/${host}.${LOCAL_LOGOS[host]}?v=1`;
+  if (Object.hasOwn(LOCAL_LOGOS, host)) return `icons/${host}.${LOCAL_LOGOS[host]}?v=2`;
   return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=128`;
 }
 

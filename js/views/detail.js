@@ -1,6 +1,6 @@
 /* F1 資源詳細頁 */
 import { icon } from "../icons.js";
-import { esc, $, monoHTML, catStyle, fmtDate, copyText } from "../util.js";
+import { esc, $, monoHTML, catStyle, fmtDate, copyText, safeUrl } from "../util.js";
 import { categoryById, TYPES } from "../catalog.js";
 import { state, api, loadResources, findResource } from "../store.js";
 import { cardHTML, errorHTML } from "../ui.js";
@@ -45,6 +45,7 @@ export async function render(main, { params }) {
         <div class="detail-ctas">
           ${openLinkHTML(res, "btn btn-lg btn-primary")}
           ${skillTemplate ? `<button class="btn btn-lg btn-primary" data-copy>${icon("copy", "icon-sm")}複製範本</button>` : ""}
+          ${res.type === "skill" && safeUrl(res.url) ? `<a class="btn btn-lg btn-outline" href="${esc(safeUrl(res.url))}" target="_blank" rel="noopener noreferrer" aria-label="查看 ${esc(res.name)} 的說明與安裝方式（另開視窗）">查看 Skill</a>` : ""}
           <button class="btn btn-lg btn-outline fav-pill" data-fav="${esc(res.id)}" data-label aria-pressed="${fav}" aria-label="${fav ? "取消收藏" : "收藏"} ${esc(res.name)}">${icon("star", "icon-sm")}<span>${fav ? "已收藏" : "收藏"}</span></button>
         </div>
         ${(res.tags || []).length ? `<div class="tags" style="margin-top:20px">${res.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>` : ""}
