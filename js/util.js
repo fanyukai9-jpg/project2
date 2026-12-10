@@ -178,3 +178,45 @@ export function matchesQuery(res, q) {
   const k = String(q || "").trim().toLowerCase();
   return !k || [res.name, res.desc, ...(res.tags || [])].join(" ").toLowerCase().includes(k);
 }
+
+/* 太長的標題：一行顯示，放不下時文字循環往左跑（跑馬燈）
+   el 可以是 input（點一下照常編輯，編輯時停止跑動）或一般文字元素；回傳 refresh()，內容改變後呼叫 */
+export function marquee(el) {
+  const isInput = el.tagName === "INPUT";
+  const host = isInput ? el.parentElement : el;
+  host.classList.add("marquee-host");
+  let box = host.querySelector(":scope > .marquee");
+  if (!box) {
+    box = document.createElement("span");
+    box.className = "marquee";
+    box.setAttribute("aria-hidden", "true");
+    host.appendChild(box);
+  }
+  if (isInput) {
+    // 跑動的文字要和輸入框裡的文字對齊
+    const cs = getComputedStyle(el);
+    box.style.padding = `0 ${parseFloat(cs.paddingRight) + parseFloat(cs.borderRightWidth)}px 0 ${parseFloat(cs.paddingLeft) + parseFloat(cs.borderLeftWidth)}px`;
+  } else if (!el.querySelector(":scope > .marquee-text")) {
+    const span = document.createElement("span");
+    span.className = "marquee-text";
+    span.textContent = el.textContent;
+    el.replaceChildren(span, box);
+    el.classList.add("marquee-static");
+  }
+  const text = () => (isInput ? el.value : el.querySelector(".marquee-text").textContent);
+  const refresh = () => {
+    const t = text();
+    box.innerHTML = `<span class="marquee-track"><span>${esc(t)}</span><span>${esc(t)}</span></span>`;
+    const first = box.firstElementChild.firstElementChild;
+    const room = isInput ? el.clientWidth - parseFloat(getComputedStyle(el).paddingLeft) - parseFloat(getComputedStyle(el).paddingRight) : host.clientWidth;
+    const w = first.getBoundingClientRect().width - 48; // 扣掉兩段之間的空白
+    const over = w > room + 1;
+    host.classList.toggle("is-overflow", over);
+    // 每秒約跑 40px，至少 6 秒一圈
+    if (over) box.style.setProperty("--marquee-dur", `${Math.max(6, (w + 48) / 40)}s`);
+  };
+  if (isInput) el.addEventListener("input", refresh);
+  new ResizeObserver(refresh).observe(host);
+  refresh();
+  return refresh;
+}

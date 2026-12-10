@@ -1,7 +1,7 @@
 /* F3 AI 任務推薦：描述任務 → Gemini 挑工具排步驟 → 使用者修改 → 採用存到「我的清單」
  * 網址：#/ai?need=任務文字（從首頁帶入，會自動產生）、#/ai?plan=清單ID（編輯已存的清單） */
 import { icon } from "../icons.js";
-import { esc, $, toast, withBusy, errorMessage, monoHTML, fmtDate, matchesQuery, copyText } from "../util.js";
+import { esc, $, toast, withBusy, errorMessage, monoHTML, fmtDate, matchesQuery, copyText, marquee } from "../util.js";
 import { categoryById } from "../catalog.js";
 import { state, api, loadResources, findResource, stepResource, subscribe } from "../store.js";
 import { openLinkHTML } from "../applinks.js";
@@ -104,7 +104,7 @@ async function generate() {
       history.replaceState(null, "", "#/ai");
       draw();
       toast(`Gemini 排好了 ${view.draft.steps.length} 個步驟，可以直接修改`);
-      $("#planTitle")?.focus();
+      $(".plan-card")?.focus({ preventScroll: true });
     } catch (e) {
       view.error = e;
       draw();
@@ -147,7 +147,7 @@ function draw() {
   const d = view.draft;
   body.innerHTML = `${errorBox}
     <div class="rec-layout">
-      <article class="plan-card">
+      <article class="plan-card" tabindex="-1">
         <div class="plan-head">
           <label for="planTitle" class="sr-only">清單名稱</label>
           <input id="planTitle" class="plan-title" maxlength="40" value="${esc(d.title)}">
@@ -264,6 +264,7 @@ function bind() {
   const mutate = () => { view.dirty = true; draw(); };
 
   $("#planTitle").oninput = (e) => { d.title = e.target.value; touch(); };
+  marquee($("#planTitle"));
   $("#steps").addEventListener("input", (e) => {
     if (!e.target.matches("[data-action]")) return;
     d.steps[Number(e.target.closest("[data-i]").dataset.i)].action = e.target.value;

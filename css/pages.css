@@ -289,7 +289,13 @@
 
 /* ---------- 我的清單 ---------- */
 .plans-head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-4); flex-wrap: wrap; }
-.plan-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 460px), 1fr)); gap: var(--space-5); padding-bottom: var(--space-24); align-items: start; }
+/* 我的清單：每張清單左右滑 */
+.plan-grid { display: flex; gap: var(--space-5); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: var(--space-24); align-items: start; scrollbar-width: none; }
+.plan-grid::-webkit-scrollbar { display: none; }
+.plan-grid > .plan-item { flex: 0 0 min(460px, 100%); scroll-snap-align: start; min-width: 0; }
+.plan-item-head > div { flex: 1; min-width: 0; }
+.plan-item-head h2 { cursor: pointer; }
+.plan-card:focus { outline: none; }
 .plan-item { background: var(--color-card); border-radius: var(--radius-xl); padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
 .plan-item-head { display: flex; justify-content: space-between; gap: var(--space-3); align-items: flex-start; }
 .plan-item-head h2 { font: 600 var(--text-xl) var(--font-display); letter-spacing: var(--tracking-display); }
@@ -357,6 +363,10 @@ main:has(> .hero-tile) { padding-top: 0; }
 .tile { background: var(--color-card); color: var(--color-ink); text-align: center; display: flex; flex-direction: column; align-items: center; overflow: hidden; padding: 56px var(--space-6) 0; }
 .tile h1 { font: 600 clamp(44px, 6.4vw, 80px)/1.05 var(--font-display); letter-spacing: -0.015em; text-wrap: balance; }
 .tile h2 { font: 600 clamp(32px, 3.4vw, 48px)/1.08 var(--font-display); letter-spacing: -0.01em; margin-top: var(--space-5); }
+/* 今天推薦：電腦版橫跨整列、比精選矮；手機版是最後一張左右滑卡片 */
+.tile-grid .tile-pick { grid-column: 1 / -1; min-height: 0; }
+.tile-pick .tile-eyebrow { font-size: 13px; font-weight: 600; color: var(--color-muted); margin-bottom: var(--space-5); }
+.tile-pick .tile-sub { max-width: 32em; font-size: clamp(17px, 1.6vw, 21px); color: var(--color-ink-2); }
 .tile-sub { font-size: clamp(19px, 2vw, 28px); line-height: 1.2; margin-top: var(--space-2); text-wrap: balance; }
 .tile-ctas { display: flex; gap: var(--space-4); justify-content: center; flex-wrap: wrap; margin-top: var(--space-5); }
 .hero-tile { margin-bottom: 12px; padding-top: 72px; }
@@ -455,6 +465,8 @@ main:has(> .hero-tile) { padding-top: 0; }
   .admin-detail { padding-left: var(--space-5); padding-right: var(--space-5); }
 
   .plan-item { padding: var(--space-5); }
+  .plan-grid { margin-inline: calc(-1 * var(--space-5)); padding-inline: var(--space-5); scroll-padding-inline: var(--space-5); gap: 12px; }
+  .plan-grid > .plan-item { flex-basis: 86%; }
   .mrt-scroll { margin: 0 calc(-1 * var(--space-5)); padding: 0 var(--space-5); }
 }
 

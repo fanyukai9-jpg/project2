@@ -321,3 +321,17 @@ main { flex: 1; min-height: 100vh; min-height: 100svh; }
 .footer-notes h2 { font-size: 11px; font-weight: 600; color: var(--color-ink-2); margin-bottom: var(--space-1); }
 .footer-notes ol { list-style: decimal; padding-left: 1.4em; display: grid; gap: 2px; line-height: 1.5; }
 .footer-notes li::marker { color: var(--color-faint); }
+
+/* 跑馬燈：標題太長時一行循環往左跑；input 在編輯（focus）時恢復成一般輸入框 */
+.marquee-host { position: relative; min-width: 0; }
+.marquee { display: flex; visibility: hidden; position: absolute; inset: 0; overflow: hidden; pointer-events: none; white-space: nowrap; align-items: center; font: inherit; color: inherit; }
+.marquee-host.is-overflow > .marquee { visibility: visible; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, transparent, #000 12px, #000 calc(100% - 24px), transparent); }
+.marquee-track { display: inline-flex; flex: none; animation: marquee var(--marquee-dur, 10s) linear infinite; }
+.marquee-track > span { padding-right: 48px; }
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.marquee-static { display: block; white-space: nowrap; overflow: hidden; }
+.marquee-host.is-overflow > input:not(:focus), .marquee-host.is-overflow > .marquee-text { color: transparent; }
+.marquee-host.is-overflow:focus-within > .marquee { visibility: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track { animation: none; }
+}
