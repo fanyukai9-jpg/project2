@@ -95,8 +95,33 @@ export async function render(main) {
     }
   }
   load();
-  return subscribe((what) => { if (what === "favorites" || what === "auth") drawResults(); });
+  const unsub = subscribe((what) => { if (what === "favorites" || what === "auth") drawResults(); });
+  return () => { unsub(); stopSpotlight(); };
 }
+
+/* 精選區：步驟輪流亮起，示範使用流程。只在看得到時播放；減少動態效果時不播。 */
+let spot = null;
+function startSpotlight() {
+  stopSpotlight();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const shots = $$(".feature-shot");
+  if (!shots.length) return;
+  let step = 0, timer = 0;
+  const tick = () => {
+    shots.forEach((s) => {
+      const rows = $$(".shot-row.step", s);
+      rows.forEach((r, i) => r.classList.toggle("on", i === step % rows.length));
+    });
+    step++;
+  };
+  const io = new IntersectionObserver(([e]) => {
+    clearInterval(timer);
+    if (e.isIntersecting) { tick(); timer = setInterval(tick, 1100); }
+  }, { threshold: 0.3 });
+  io.observe($("#features"));
+  spot = () => { io.disconnect(); clearInterval(timer); };
+}
+function stopSpotlight() { spot?.(); spot = null; }
 
 function filtered() {
   return state.resources.filter((r) =>
@@ -136,9 +161,10 @@ function drawFeatures() {
       <div class="feature-ctas"><a class="btn btn-primary" href="#/r/${encodeURIComponent(r.id)}">了解更多</a><button class="btn btn-outline fav-pill" data-fav="${esc(r.id)}" data-label aria-pressed="${state.favorites.has(r.id)}" aria-label="${state.favorites.has(r.id) ? "取消收藏" : "收藏"} ${esc(r.name)}">${icon("star", "icon-sm")}<span>${state.favorites.has(r.id) ? "已收藏" : "收藏"}</span></button></div>
       <div class="feature-shot" aria-hidden="true">
         <div class="shot-row">${monoHTML(r, "xs")}<div><b>${esc(r.name)}</b><small>${esc(r.tags?.join(" · ") || "")}</small></div></div>
-        ${(r.steps || []).slice(0, 4).map((s, n) => `<div class="shot-row"><span class="shot-num">${n + 1}</span><div>${esc(s)}</div></div>`).join("")}
+        ${(r.steps || []).slice(0, 4).map((s, n) => `<div class="shot-row step"><span class="shot-num">${n + 1}</span><div>${esc(s)}</div></div>`).join("")}
       </div>
     </article>`).join("")}</div>`;
+  startSpotlight();
 }
 
 /* 首頁工具圖示牆：兩排官方圖示反方向緩慢捲動（純裝飾，報讀器略過） */
