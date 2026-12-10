@@ -65,6 +65,7 @@
 .detail-ctas { display: flex; gap: var(--space-3); margin-top: var(--space-6); flex-wrap: wrap; }
 .fav-pill[aria-pressed="true"] { background: var(--color-accent-soft); }
 .detail-visual { background: var(--color-bg-alt); border-radius: 32px; min-height: 460px; display: grid; place-items: center; padding: var(--space-10); }
+.detail-visual-skill { background: radial-gradient(120% 90% at 0% 0%, color-mix(in srgb, var(--cat) 26%, transparent), transparent 62%), var(--color-bg-alt); }
 .visual-window { background: var(--color-surface); border-radius: var(--radius-md); box-shadow: var(--shadow-md); width: 100%; max-width: 420px; padding: var(--space-6) var(--space-6) var(--space-10); display: flex; flex-direction: column; align-items: center; gap: var(--space-3); text-align: center; }
 .visual-window .dots { align-self: flex-start; display: flex; gap: 6px; margin-bottom: var(--space-6); }
 .visual-window .dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--color-line-2); }

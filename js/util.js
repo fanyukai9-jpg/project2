@@ -46,10 +46,15 @@ export function relTime(value) {
   return fmtDate(ms);
 }
 
+/* Skill 範本的分類色（tokens.css 的 --cat-<id>），給色塊、卡片光暈、詳細頁預覽框用 */
+export function catStyle(res) {
+  return res.type === "skill" ? ` style="--cat:var(--cat-${categoryById(res.category).id})"` : "";
+}
+
 const GRADS = 8;
 export function monoHTML(res, size = "") {
   const cls = size ? `mono mono-${size}` : "mono";
-  if (res.type === "skill") return `<span class="${cls} mono-skill" aria-hidden="true">${icon(categoryById(res.category).icon)}</span>`;
+  if (res.type === "skill") { const c = categoryById(res.category); return `<span class="${cls} mono-skill"${catStyle(res)} aria-hidden="true">${icon(c.icon + "-fill")}</span>`; }
   const name = String(res.name || "?").replace(/^(Google|GitHub|Microsoft)\s+/i, "");
   const letter = [...name.trim()][0] || "?";
   const n = [...String(res.id || res.name)].reduce((a, c) => a + c.charCodeAt(0), 0) % GRADS;

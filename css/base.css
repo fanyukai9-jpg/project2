@@ -104,7 +104,10 @@ main { flex: 1; }
 .mono-xs { width: 28px; height: 28px; border-radius: 8px; font-size: 13px; }
 .mono-xl { width: 104px; height: 104px; border-radius: 26px; font-size: 46px; }
 .mono .icon { width: 50%; height: 50%; }
-.mono-skill { background: var(--color-success-soft); color: var(--color-success); }
+/* Skill 範本色塊：Apple 系統色＋玻璃質感（上亮下深漸層、上半反光、同色柔和陰影）＋實心白色圖示 */
+.mono-skill { --cat: #8e8e93; background: linear-gradient(180deg, color-mix(in srgb, var(--cat) 72%, #fff), var(--cat) 80%); color: #fff; box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.25), 0 8px 18px -8px var(--cat); }
+.mono-skill::before { content: ""; position: absolute; inset: 0 0 50% 0; background: linear-gradient(180deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0)); border-radius: inherit; pointer-events: none; }
+.mono-skill .icon { position: relative; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.18)); }
 .mono { position: relative; overflow: hidden; }
 .mono .logo { position: absolute; inset: 18%; width: 64%; height: 64%; object-fit: contain; opacity: 0; transition: opacity var(--duration-base) var(--ease-out); }
 .mono.has-logo { background: var(--color-logo-tile); color: transparent; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06); }
@@ -130,7 +133,9 @@ main { flex: 1; }
 .card:has(.card-link:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .card h3 { font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.02em; line-height: 1.3; padding-right: 32px; }
 .card .kind { font-size: var(--text-xs); color: var(--color-muted); margin-top: 2px; }
-.card .kind.skill { color: var(--color-success); }
+.card .kind.skill { color: var(--color-muted); }
+/* Skill 卡片：左上角透出分類色柔光 */
+.card-skill { background: radial-gradient(120% 80% at 0% 0%, color-mix(in srgb, var(--cat) 22%, transparent), transparent 60%), var(--color-card); }
 .card p { font-size: var(--text-sm); line-height: 1.55; color: var(--color-ink-2); flex: 1; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .card .tags { display: flex; flex-wrap: nowrap; gap: 6px; overflow: hidden; mask-image: linear-gradient(90deg, #000 85%, transparent); }
 .fav-btn { position: absolute; z-index: 2; top: 14px; right: 12px; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; color: var(--color-star-idle); transition: color var(--duration-fast), background var(--duration-fast), transform var(--duration-fast); }
