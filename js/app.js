@@ -67,7 +67,9 @@ function renderUser() {
   btn.onclick = (e) => { e.stopPropagation(); setOpen(menu.hidden); };
   menu.addEventListener("keydown", (e) => { if (e.key === "Escape") { setOpen(false); btn.focus(); } });
   document.addEventListener("click", () => setOpen(false), { once: true });
-  $("#logoutBtn").onclick = async () => { await api().auth.signOut(); toast("已登出"); };
+  $("#logoutBtn").onclick = async () => {
+    try { await api().auth.signOut(); toast("已登出"); } catch (e) { toast(errorMessage(e), { error: true }); }
+  };
 }
 
 async function route() {
@@ -87,7 +89,7 @@ async function route() {
     $("#gateLogin", main).onclick = () => requireLogin("登入後才能使用這個頁面。");
     return;
   }
-  if (r.admin && !state.user.isAdmin) {
+  if (r.admin && !state.user?.isAdmin) {
     main.innerHTML = `<div class="container page-head"><h1>沒有存取權限</h1><p>管理後台只開放給管理者使用。</p><p><a class="btn btn-primary" href="#/" style="margin-top:16px">回到首頁</a></p></div>`;
     return;
   }
