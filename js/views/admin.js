@@ -2,6 +2,7 @@
 import { icon } from "../icons.js";
 import { esc, $, toast, withBusy, errorMessage, monoHTML, relTime, fmtDate, safeUrl, normalizeTags, toMillis, copyText, debounce, matchesQuery } from "../util.js";
 import { TYPES, categoryById } from "../catalog.js";
+import { SEED_RESOURCES } from "../../data/seed.js";
 import { state, api, loadResources, setResources } from "../store.js";
 import { openSheet, openDialog, emptyHTML, showLoadError, tagEditor, typeTabsHTML, typeOptionsHTML, categoryOptionsHTML } from "../ui.js";
 
@@ -118,12 +119,15 @@ function drawList() {
 
 function resourceItemsHTML() {
   if (!state.resources.length) {
-    return `<div class="admin-empty">${emptyHTML({ title: "官方資源庫是空的", text: "先匯入網站內建的 26 個初始資源，再慢慢增修", action: `<button class="btn btn-primary" id="seedBtn" data-busy-label="匯入中…">${icon("upload", "icon-sm")}匯入初始資源</button>` })}</div>`;
+    return `<div class="admin-empty">${emptyHTML({ title: "官方資源庫是空的", text: `先匯入網站內建的 ${SEED_RESOURCES.length} 個初始資源，再慢慢增修`, action: `<button class="btn btn-primary" id="seedBtn" data-busy-label="匯入中…">${icon("upload", "icon-sm")}匯入初始資源</button>` })}</div>`;
   }
   const list = state.resources.filter((r) => (view.type === "all" || r.type === view.type) && matchesQuery(r, view.q));
-  return list.length
+  const have = new Set(state.resources.map((r) => r.id));
+  const missing = SEED_RESOURCES.filter((r) => !have.has(r.id)).length;
+  const seedBar = missing ? `<div class="admin-seedbar"><span>網站內建資源有 ${missing} 個還沒加入資料庫</span><button class="btn btn-primary btn-sm" id="seedBtn" data-busy-label="匯入中…">${icon("upload", "icon-sm")}匯入</button></div>` : "";
+  return seedBar + (list.length
     ? `<ul class="admin-items">${list.map((r) => itemHTML({ key: r.id, res: r, meta: `${TYPES[r.type]} · ${categoryById(r.category).name}`, when: r.featured ? "精選" : "" })).join("")}</ul>`
-    : `<p class="admin-empty">沒有符合的資源</p>`;
+    : `<p class="admin-empty">沒有符合的資源</p>`);
 }
 
 function typeTabs(items) {

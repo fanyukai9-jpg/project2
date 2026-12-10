@@ -240,6 +240,7 @@
 .admin-when { align-self: flex-start; white-space: nowrap; }
 .admin-empty { padding: var(--space-10) var(--space-6); color: var(--color-muted); text-align: center; }
 .admin-empty .empty { border: 0; padding: var(--space-6) 0; }
+.admin-seedbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--color-fill); font-size: var(--text-sm); color: var(--color-ink-2); }
 .admin-empty-go { display: none; margin-top: var(--space-4); }
 .admin-detail { padding: var(--space-10) var(--space-10) var(--space-16); min-width: 0; display: flex; flex-direction: column; gap: var(--space-6); }
 .admin-placeholder { margin: auto; text-align: center; color: var(--color-muted); display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
