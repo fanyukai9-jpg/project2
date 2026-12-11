@@ -138,6 +138,11 @@
   .tile-grid .tile { flex: 0 0 var(--tile-w); border-radius: 28px; scroll-snap-align: center; padding: var(--space-10) var(--space-5) 0; }
   .tile-grid .tile h2 { font-size: 30px; }
   .tile-grid .tile .tile-shot { display: none; }
+  /* 三張卡的圖示、標題在同一個高度，按鈕貼在卡片底部同一條線：「今天推薦」小字改成浮在卡片上緣，不再把內容往下推 */
+  .tile-grid .tile { position: relative; }
+  .tile-pick .tile-eyebrow { position: absolute; top: var(--space-3); left: 0; right: 0; margin: 0; }
+  .tile-grid .tile .tile-sub { margin-bottom: var(--space-5); }
+  .tile-grid .tile .tile-ctas { margin-top: auto; }
   .tile-grid .tile .tile-ctas { gap: var(--space-3); margin-bottom: var(--space-10); }
   .tile-grid .tile .btn-lg { padding: 10px 18px; font-size: 15px; }
   .type-row .row-title span { display: block; }
