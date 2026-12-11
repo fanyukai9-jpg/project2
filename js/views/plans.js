@@ -1,6 +1,6 @@
 /* 我的清單：採用過的 AI 推薦，可以照著做、勾選完成、再編輯 */
 import { icon } from "../icons.js";
-import { esc, $, toast, errorMessage, fmtDate, copyText } from "../util.js";
+import { esc, $, toast, errorMessage, fmtDate, copyText, marquee } from "../util.js";
 import { api, loadResources, stepResource } from "../store.js";
 import { openLinkHTML } from "../applinks.js";
 import { emptyHTML, showLoadError, openDialog } from "../ui.js";
@@ -43,6 +43,8 @@ function draw() {
   box.querySelectorAll("[data-copy]").forEach((b) => (b.onclick = () => copyPlan(b.dataset.copy)));
   box.querySelectorAll("[data-copy-tpl]").forEach((b) => (b.onclick = () => copyText(stepResource({ resourceId: b.dataset.copyTpl }).template || "", "已複製範本")));
   box.querySelectorAll("[data-del]").forEach((b) => (b.onclick = () => removePlan(b.dataset.del)));
+  // 標題不換行，太長就循環跑動；點標題一樣可以進去編輯
+  box.querySelectorAll(".plan-item-head h2").forEach((h) => { marquee(h); h.onclick = () => { location.hash = `#/ai?plan=${encodeURIComponent(h.dataset.plan)}`; }; });
 }
 
 function planHTML(p) {
@@ -52,7 +54,7 @@ function planHTML(p) {
     <article class="plan-item" aria-labelledby="pt-${esc(p.id)}">
       <header class="plan-item-head">
         <div>
-          <h2 id="pt-${esc(p.id)}">${esc(p.title)}</h2>
+          <h2 id="pt-${esc(p.id)}" data-plan="${esc(p.id)}" title="點一下編輯">${esc(p.title)}</h2>
           <p>${esc(fmtDate(p.createdAt))} · ${steps.length} 個步驟${done === steps.length && steps.length ? " · 全部完成" : ""}</p>
         </div>
         <div class="plan-item-tools">

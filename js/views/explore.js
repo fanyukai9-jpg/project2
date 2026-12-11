@@ -134,8 +134,36 @@ function drawFeatured() {
         ${(r.steps || []).slice(0, 4).map((s, n) => `<li class="shot-row step"><span class="shot-num">${n + 1}</span><span>${esc(s)}</span></li>`).join("")}
       </ol>
     </article>`;
-  }).join("");
+  }).join("") + `<article class="tile tile-pick" id="todayPick" aria-live="polite"></article>`;
+  drawPick(dayPick());
   startSpotlight();
+}
+
+/* 精選最後一張「今天推薦」：每天固定推薦一個非精選的 AI 工具，按「換一個」隨機換 */
+const pickPool = () => state.resources.filter((r) => r.type === "tool" && !r.featured);
+function dayPick() {
+  const pool = pickPool();
+  const day = Math.floor((Date.now() + 8 * 3600e3) / 86400e3); // 以台灣時間換日
+  return pool.length ? pool[day % pool.length] : null;
+}
+function drawPick(r) {
+  const el = $("#todayPick");
+  if (!el) return;
+  if (!r) { el.remove(); return; }
+  el.dataset.id = r.id;
+  el.innerHTML = `
+    <small class="tile-eyebrow">今天推薦</small>
+    ${monoHTML(r, "xl")}
+    <h2>${esc(r.name)}</h2>
+    <p class="tile-sub">${esc(r.tagline || r.desc)}</p>
+    <div class="tile-ctas">
+      <a class="btn btn-lg btn-primary" href="#/r/${encodeURIComponent(r.id)}" aria-label="進一步了解 ${esc(r.name)}">進一步了解</a>
+      <button type="button" class="btn btn-lg btn-outline" data-repick>換一個</button>
+    </div>`;
+  $("[data-repick]", el).onclick = () => {
+    const pool = pickPool().filter((x) => x.id !== el.dataset.id);
+    if (pool.length) drawPick(pool[Math.floor(Math.random() * pool.length)]);
+  };
 }
 
 /* 依作業類型：可橫向滑動的大卡片，點了就篩選下方的所有資源 */
@@ -145,9 +173,8 @@ function drawTypes() {
     const items = state.resources.filter((r) => r.category === c.id);
     if (!items.length) return "";
     return `<button type="button" class="type-card" data-pick="${c.id}" style="--photo:url(${esc(new URL(`images/type-${c.id}.jpg?v=1`, location.href).href)})">
-      <small>${items.length} 項</small>
       <strong>${esc(c.name)}</strong>
-      <span class="type-names">${items.slice(0, 3).map((r) => esc(r.name)).join("、")}${items.length > 3 ? ` <span class="nowrap">等 ${items.length} 項</span>` : ""}</span>
+      <span class="type-names">${items.slice(0, 3).map((r) => esc(r.name)).join("、")}${items.length > 3 ? "⋯" : ""}</span>
       ${typeIcons(items)}
     </button>`;
   }).join("");
