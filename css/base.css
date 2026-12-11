@@ -37,7 +37,7 @@ main { flex: 1; min-height: 100vh; min-height: 100svh; }
 .icon-lg { width: 26px; height: 26px; }
 
 /* 頂部導覽 */
-.gnav { position: sticky; top: 0; z-index: 40; height: var(--nav-height); background: var(--color-nav-bg); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-bottom: 1px solid var(--color-line-2); }
+.gnav { position: sticky; top: 0; z-index: 40; height: var(--nav-height); background: color-mix(in srgb, var(--color-bg) 55%, transparent); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); }
 .gnav-inner { height: 100%; display: flex; align-items: center; gap: var(--space-8); font-size: 13px; }
 .brand { display: inline-flex; align-items: center; gap: var(--space-2); font-weight: 600; font-size: var(--text-sm); color: var(--color-ink); letter-spacing: -0.02em; white-space: nowrap; }
 .brand:hover { text-decoration: none; }
