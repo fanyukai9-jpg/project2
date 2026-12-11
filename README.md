@@ -73,6 +73,7 @@ index.html
 css/tokens.css      設計變數（顏色、字級、間距、圓角、陰影）
 css/base.css        共用元件
 css/pages.css       各頁樣式
+css/mobile.css      手機版專用樣式（視窗 900px 以下），手機版與電腦版分開維護
 js/app.js           進入點、導覽列、路由
 js/store.js         共用狀態
 js/backend-firebase.js / backend-mock.js   兩種後端，介面相同

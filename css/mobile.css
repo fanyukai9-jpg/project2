@@ -1,0 +1,185 @@
+/* 手機版專用樣式（視窗寬度 900px 以下）
+   規則：手機版與電腦版分開維護。
+   - 改電腦版：只動 base.css、pages.css（不要放 max-width 900/600 的區塊）
+   - 改手機版：只動這個檔案
+   - 兩邊可以互相參考，但不要整段複製
+   使用者已確認目前手機版排版，改電腦版後要用手機寬度（390px）確認畫面沒有變。 */
+
+/* ── 來自 base.css ── */
+@media (max-width: 900px) {
+  .gnav-links { display: none; }
+  /* 手機版：上下都沒有導覽列，只留右上角一個不起眼的選單鈕 */
+  .gnav { display: none; }
+  .menu-toggle { display: grid; place-items: center; position: fixed; z-index: 70; top: calc(env(safe-area-inset-top) + 6px); right: 8px; width: 44px; height: 44px; color: #fff; mix-blend-mode: difference; opacity: 0.6; }
+  .menu-toggle svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+  .menu-toggle[aria-expanded="true"] { opacity: 1; }
+  .mobile-menu:not([hidden]) { display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: var(--color-bg); padding: calc(env(safe-area-inset-top) + 72px) var(--space-8) var(--space-10); animation: menu-in var(--duration-base) var(--ease-out); }
+  .mobile-menu a { font: 600 28px/1.25 var(--font-display); letter-spacing: -0.01em; color: var(--color-ink); padding: 8px 0; }
+  .mobile-menu a:hover { text-decoration: none; }
+  .mobile-menu a[aria-current="page"] { color: var(--color-muted); }
+  .mobile-menu-foot { margin-top: var(--space-8); display: flex; flex-direction: column; align-items: flex-start; gap: 2px; font-size: 15px; color: var(--color-ink-2); }
+  .mobile-menu-foot p { font-size: 13px; color: var(--color-muted); margin-bottom: var(--space-2); }
+  .mobile-menu-foot button { padding: 8px 0; color: var(--color-ink-2); }
+  .menu-open, .menu-open body { overflow: hidden; }
+  .page-head h1, .section-title { font-size: var(--text-3xl); }
+  .section-title span { display: block; }
+  .sheet-head, .sheet-body, .sheet-foot { padding-left: var(--space-5); padding-right: var(--space-5); }
+}
+@media (max-width: 600px) {
+  .grid { grid-template-columns: 1fr; gap: var(--space-3); }
+  .card { display: grid; grid-template-columns: 40px 1fr; column-gap: var(--space-4); row-gap: var(--space-1); min-height: 0; padding: var(--space-4) var(--space-4) var(--space-4); align-items: start; }
+  .card > .mono { width: 40px; height: 40px; border-radius: 10px; font-size: 17px; grid-row: span 2; }
+  .card h3 { font-size: var(--text-md); }
+  .card p { grid-column: 2; -webkit-line-clamp: 2; font-size: 13px; }
+  .card:not(.card-show-tags) .tags { display: none; }
+  .card .tags { grid-column: 2; margin-top: var(--space-1); }
+  .fav-btn { top: 8px; right: 6px; }
+}
+@media (max-width: 600px) {
+  .card .card-actions { grid-column: 2; margin-top: var(--space-2); }
+  .tag-filter { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-left: calc(var(--space-5) * -1); margin-right: calc(var(--space-5) * -1); padding: 0 var(--space-5); }
+}
+@media (max-width: 600px) {
+  /* 手機觸控目標至少 40px */
+  .btn, .chip { min-height: 40px; }
+  .btn-sm { min-height: 36px; }
+  .segmented button { min-height: 36px; }
+  .icon-btn { width: 40px; height: 40px; }
+}
+@media (max-width: 600px) {
+  .card:has(.card-open) { grid-template-columns: 40px 1fr auto; }
+  .card-open { grid-column: 3; grid-row: 1 / span 2; align-self: center; margin: 0; padding: 0 16px; }
+  .card:has(.card-open) .fav-btn { top: 6px; right: 6px; }
+}
+
+/* ── 來自 pages.css ── */
+@media (max-width: 900px) {
+  .cats { flex-wrap: nowrap; overflow-x: auto; width: 100%; scrollbar-width: none; }
+  .cat { flex: none; }
+  .search-box { width: 100%; }
+  .detail-hero { grid-template-columns: 1fr; padding-top: var(--space-8); gap: var(--space-8); }
+  .detail-visual { min-height: 0; padding: var(--space-6); border-radius: var(--radius-lg); }
+  .uses { grid-template-columns: 1fr; }
+  .how { grid-template-columns: 1fr; gap: var(--space-6); padding-top: var(--space-16); }
+  .subnav-links button { display: none; }
+  .subnav { display: none; }
+}
+@media (max-width: 900px) {
+  .rec-hero { padding-top: var(--space-10); padding-bottom: var(--space-8); }
+  .rec-layout { grid-template-columns: minmax(0, 1fr); }
+  .rec-side { position: static; }
+  .rec-how { grid-template-columns: 1fr; margin-top: var(--space-8); }
+}
+@media (max-width: 600px) {
+  .rec-hero h1 { font-size: clamp(30px, 9vw, 40px); }
+  .composer { padding: var(--space-4); border-radius: var(--radius-lg); }
+  .composer textarea { font-size: 16px; }
+  .plan-card { padding: var(--space-5) var(--space-4); border-radius: var(--radius-lg); }
+  .plan-title { font-size: var(--text-2xl, 26px); }
+  .step-edit { grid-template-columns: 32px minmax(0, 1fr) 32px; gap: var(--space-3); }
+  .step-remove { width: 32px; height: 32px; }
+  .plan-foot .btn-lg { width: 100%; }
+  .plan-foot { flex-direction: column-reverse; align-items: stretch; }
+}
+@media (max-width: 600px) {
+  .mine-tools .segmented { width: 100%; display: flex; }
+  .mine-tools .segmented button { flex: 1; white-space: nowrap; }
+  .mine-tools #addBtn { width: 100%; order: 3; }
+  .mine-tags { order: 2; width: 100%; flex: none; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .mine-open { padding: var(--space-4); gap: var(--space-3); align-items: flex-start; flex-wrap: wrap; }
+  .mine-open > .icon { display: none; }
+  .mine-main { flex-basis: calc(100% - 52px); }
+  .mine-status { flex-direction: row; align-items: center; margin-left: 52px; }
+  .mine-reject .btn-link { font-size: 14px; min-height: 32px; color: var(--color-danger); font-weight: 600; }
+.mine-reject { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin: 0 var(--space-4) var(--space-4); }
+  .ai-row { flex-direction: column; align-items: stretch; }
+  .field-row { grid-template-columns: 1fr; }
+}
+@media (max-width: 900px) {
+  .admin { grid-template-columns: minmax(0, 1fr); }
+  .admin-nav { grid-row: auto; flex-direction: row; overflow-x: auto; scrollbar-width: none; padding: var(--space-3) var(--space-4); border-right: 0; border-bottom: 1px solid var(--color-line-2); gap: var(--space-2); }
+  .admin-group, .admin-me { display: none; }
+  .admin-nav { align-items: center; }
+  .admin-nav-item { flex: none; min-height: 40px; }
+  .admin { align-content: start; min-height: 0; }
+  .admin-placeholder { display: none; }
+  .admin-detail:not(:has(> :not(.admin-placeholder))) { display: none; }
+  .admin-empty-go { display: inline-flex; }
+  .admin-detail { grid-column: auto; padding: var(--space-6) var(--space-4) var(--space-10); scroll-margin-top: var(--nav-height); }
+  .admin-head { padding: var(--space-6) var(--space-4) 0; }
+  .admin-item { padding: var(--space-4); }
+  .admin-detail-head h2 { font-size: var(--text-2xl); }
+  .admin-facts { padding: var(--space-1) var(--space-4); }
+  .admin-facts > div { grid-template-columns: 1fr; gap: 4px; }
+  .review-actions .btn { flex: 1; }
+}
+@media (max-width: 600px) {
+  .logo-wall { gap: var(--space-3); padding-bottom: var(--space-8); }
+  .logo-tile .mono { width: 56px; height: 56px; border-radius: 14px; font-size: 24px; }
+  .logo-set { gap: var(--space-3); padding-right: var(--space-3); }
+}
+@media (max-width: 900px) {
+  .tile { padding-top: var(--space-12); }
+  .hero-tile { padding-top: var(--space-16); }
+  .hero-tile .logo-wall { margin-top: var(--space-10); padding-bottom: var(--space-10); }
+  .hero-tile .logo-tile .mono { width: 60px; height: 60px; border-radius: 15px; font-size: 26px; }
+  .tile-grid { grid-template-columns: 1fr; padding: 0; }
+  .tile-grid .tile { min-height: 0; }
+  .tile-shot { padding: var(--space-5) var(--space-5) var(--space-6); }
+  .type-row { padding-top: var(--space-12); }
+  .type-card { width: 280px; height: 360px; padding: var(--space-6); }
+  .all-tools { width: 100%; }
+}
+@media (max-width: 600px) {
+  /* 首頁精選：左右滑的圓角卡片 */
+  /* 卡片寬度不變，頭尾兩張也置中：第一張左邊和最後一張右邊留一樣的空白，左右兩邊露出的鄰卡一樣多 */
+  .tile-grid { --tile-w: calc((100vw - 2 * var(--space-5)) * 0.84); display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 calc((100vw - var(--tile-w)) / 2) var(--space-2); scrollbar-width: none; }
+  .tile-grid::-webkit-scrollbar { display: none; }
+  .tile-grid .tile { flex: 0 0 var(--tile-w); border-radius: 28px; scroll-snap-align: center; padding: var(--space-10) var(--space-5) 0; }
+  .tile-grid .tile h2 { font-size: 30px; }
+  .tile-grid .tile .tile-shot { display: none; }
+  .tile-grid .tile .tile-ctas { gap: var(--space-3); margin-bottom: var(--space-10); }
+  .tile-grid .tile .btn-lg { padding: 10px 18px; font-size: 15px; }
+  .type-row .row-title span { display: block; }
+  .type-row { padding-top: var(--space-10); }
+  .all { padding-top: var(--space-6); }
+
+  /* 所有資源：手機上只留分類膠囊，拿掉「全部／AI 工具／Skill 範本」 */
+  .all .segmented { display: none; }
+
+  /* 詳細頁：拿掉重複的預覽框，使用情境改成左右滑小卡 */
+  .detail-visual:not(.detail-visual-skill) { display: none; }
+  .band { padding: var(--space-12) 0; }
+  .band .section-title.center { text-align: left; }
+  .uses { display: flex; gap: 12px; overflow-x: auto; margin: var(--space-6) calc(-1 * var(--space-5)) 0; padding: 0 var(--space-5) 4px; scroll-snap-type: x mandatory; scroll-padding-inline: var(--space-5); scrollbar-width: none; }
+  .uses::-webkit-scrollbar { display: none; }
+  .use { flex: 0 0 72%; scroll-snap-align: start; padding: 22px; border-radius: 22px; }
+  .use-icon { width: 36px; height: 36px; margin-bottom: 14px; }
+  .how { padding-top: var(--space-12); }
+  .steps li { align-items: start; }
+  .step-n { font-size: 20px; line-height: 27px; }
+  .steps p { line-height: 27px; }
+
+  /* AI 推薦：例句排成一排左右滑 */
+  .hints { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin-inline: calc(-1 * var(--space-5)); padding: 0 var(--space-5); scrollbar-width: none; }
+  .hints::-webkit-scrollbar { display: none; }
+  .hints .chip { flex: none; }
+
+  /* 管理後台：頁籤一次放得下，左右邊距跟其他頁一致 */
+  .admin-nav { padding: var(--space-3) var(--space-5); gap: 4px; }
+  .admin-nav-item { padding: 0 10px; gap: 6px; font-size: 14px; }
+  .admin-nav-item > .icon { display: none; }
+  .admin-head { padding: var(--space-6) var(--space-5) 0; }
+  .admin-item { padding: var(--space-4) var(--space-5); }
+  .admin-detail { padding-left: var(--space-5); padding-right: var(--space-5); }
+
+  .plan-item { padding: var(--space-5); }
+  .plan-grid { margin-inline: calc(-1 * var(--space-5)); padding-inline: var(--space-5); scroll-padding-inline: var(--space-5); gap: 12px; }
+  .plan-grid > .plan-item { flex-basis: 86%; }
+  .mrt-scroll { margin: 0 calc(-1 * var(--space-5)); padding: 0 var(--space-5); }
+}
+
+/* 減少動態效果時，圖示牆不跑馬燈、改成置中換行，左右留白維持和電腦版一樣（原本 reduce 區塊在手機區塊之後，效果要保留） */
+@media (max-width: 600px) and (prefers-reduced-motion: reduce) {
+  .logo-set { padding: 0 var(--space-5); }
+}
