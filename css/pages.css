@@ -414,6 +414,9 @@ a.logo-tile:hover { text-decoration: none; }
   .type-dots .play.paused::before { left: 17px; width: 0; height: 0; border-radius: 0; background: none; border-style: solid; border-width: 7px 0 7px 12px; border-color: transparent transparent transparent var(--color-ink); }
   .type-dots .play.paused::after { display: none; }
 
+  /* 所有資源的小卡片也跟首頁磚塊一樣直角 */
+  .grid .card { border-radius: 0; }
+
   /* 頁尾：淺灰底、12px 字，免責聲明、分欄連結、最下方一行，中間用細線隔開 */
   main { padding-bottom: var(--space-20); }
   .footer { background: var(--color-bg-alt); padding: 17px 0 21px; font-size: 12px; line-height: 16px; }
