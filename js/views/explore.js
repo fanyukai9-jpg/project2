@@ -24,13 +24,7 @@ export async function render(main) {
     <section class="tile-grid" id="featured" aria-label="本週精選"></section>
 
     <section class="type-row" id="typeRow" aria-labelledby="typeTitle">
-      <div class="container type-head">
-        <h2 class="row-title" id="typeTitle">依作業類型找 <span>每一類都替你挑好了</span></h2>
-        <div class="type-nav">
-          <button type="button" class="icon-btn" data-type-nav="-1" aria-label="上一組類型">${icon("left")}</button>
-          <button type="button" class="icon-btn" data-type-nav="1" aria-label="下一組類型">${icon("right")}</button>
-        </div>
-      </div>
+      <h2 class="container row-title" id="typeTitle">依作業類型找 <span>每一類都替你挑好了</span></h2>
       <div class="type-scroll" id="typeScroll"></div>
     </section>
 
@@ -62,18 +56,6 @@ export async function render(main) {
     drawResults();
   };
   $$("[data-cat]", main).forEach((b) => (b.onclick = () => setCat(b.dataset.cat)));
-  // 電腦版左右箭頭：滑鼠也能翻類型卡片，滑到頭尾時對應的箭頭變灰
-  const typeEl = $("#typeScroll");
-  const syncTypeNav = () => {
-    const max = typeEl.scrollWidth - typeEl.clientWidth - 2;
-    $("[data-type-nav='-1']", main).disabled = typeEl.scrollLeft <= 2;
-    $("[data-type-nav='1']", main).disabled = typeEl.scrollLeft >= max;
-  };
-  $$("[data-type-nav]", main).forEach((b) => (b.onclick = () => {
-    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
-    typeEl.scrollBy({ left: Number(b.dataset.typeNav) * typeEl.clientWidth * 0.75, behavior: smooth ? "smooth" : "auto" });
-  }));
-  typeEl.addEventListener("scroll", syncTypeNav, { passive: true });
   $("#typeScroll").addEventListener("click", (e) => {
     const card = e.target.closest("[data-pick]");
     if (card) { setCat(card.dataset.pick); toAll(); }
@@ -101,7 +83,6 @@ export async function render(main) {
       drawLogoWall();
       drawFeatured();
       drawTypes();
-      syncTypeNav();
       drawResults();
     } catch (e) {
       $("#results").innerHTML = errorHTML(e);
@@ -109,7 +90,7 @@ export async function render(main) {
   }
   load();
   const unsub = subscribe((what) => { if (what === "favorites" || what === "auth") drawResults(); });
-  return () => { unsub(); stopSpotlight(); };
+  return () => { unsub(); stopSpotlight(); stopTypeSlide(); };
 }
 
 /* 精選磚塊：步驟輪流亮起，示範使用流程，只在看得到時播放；減少動態效果時不播 */
@@ -178,7 +159,10 @@ function drawPick(r) {
     <div class="tile-ctas">
       <a class="btn btn-lg btn-primary" href="#/r/${encodeURIComponent(r.id)}" aria-label="進一步了解 ${esc(r.name)}">進一步了解</a>
       <button type="button" class="btn btn-lg btn-outline" data-repick>換一個</button>
-    </div>`;
+    </div>
+    ${(r.steps || []).length ? `<ol class="tile-shot pick-shot" aria-label="${esc(r.name)} 使用步驟">
+      ${r.steps.slice(0, 4).map((s, n) => `<li class="shot-row"><span class="shot-num">${n + 1}</span><span>${esc(s)}</span></li>`).join("")}
+    </ol>` : ""}`;
   $("[data-repick]", el).onclick = () => {
     const pool = pickPool().filter((x) => x.id !== el.dataset.id);
     if (pool.length) drawPick(pool[Math.floor(Math.random() * pool.length)]);
@@ -197,6 +181,53 @@ function drawTypes() {
       ${typeIcons(items)}
     </button>`;
   }).join("");
+  startTypeSlide(el);
+}
+
+/* 電腦版：類型卡片自己慢慢往左滑、頭尾接起來不停循環；滑鼠移上去或鍵盤聚焦時暫停
+ * 手機版維持手指左右滑，減少動態效果時也不自動滑 */
+let stopTypeSlide = () => {};
+function startTypeSlide(el) {
+  stopTypeSlide();
+  if (!matchMedia("(min-width: 901px)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const cards = [...el.children];
+  if (!cards.length) return;
+  cards.forEach((c) => {
+    const copy = c.cloneNode(true);
+    copy.setAttribute("aria-hidden", "true");
+    copy.tabIndex = -1;
+    copy.classList.add("type-copy");
+    el.append(copy);
+  });
+  const loop = () => el.children[cards.length].offsetLeft - cards[0].offsetLeft;
+  let pos = el.scrollLeft, paused = false, last = 0, raf = 0;
+  const SPEED = 36; // 每秒移動的像素
+  const tick = (t) => {
+    const dt = last ? Math.min(t - last, 64) : 0;
+    last = t;
+    if (!paused) {
+      pos += (SPEED * dt) / 1000;
+      const w = loop();
+      if (pos >= w) pos -= w;
+      el.scrollLeft = pos;
+    }
+    raf = requestAnimationFrame(tick);
+  };
+  const pause = () => { paused = true; };
+  const resume = () => { paused = false; pos = el.scrollLeft; };
+  el.addEventListener("mouseenter", pause);
+  el.addEventListener("mouseleave", resume);
+  el.addEventListener("focusin", pause);
+  el.addEventListener("focusout", resume);
+  raf = requestAnimationFrame(tick);
+  stopTypeSlide = () => {
+    cancelAnimationFrame(raf);
+    el.removeEventListener("mouseenter", pause);
+    el.removeEventListener("mouseleave", resume);
+    el.removeEventListener("focusin", pause);
+    el.removeEventListener("focusout", resume);
+    stopTypeSlide = () => {};
+  };
 }
 
 /* 類型卡片左下角的工具圖示列：只放 AI 工具（範本色塊會重複），同一個工具不重複出現 */

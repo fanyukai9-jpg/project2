@@ -352,27 +352,26 @@ a.logo-tile:hover { text-decoration: none; }
 .st-actions .open-pill { min-height: 36px; font-size: var(--text-sm); }
 
 /* ---------- 電腦版細修（901px 以上才生效，手機版不受影響） ---------- */
-.type-nav { display: none; }
+.pick-shot { display: none; }
 @media (min-width: 901px) {
   /* 首頁大標題：兩行之間與副標之間多留一點呼吸空間 */
   .hero-tile h1 { line-height: 1.12; }
   .hero-tile .tile-sub { margin-top: var(--space-5); }
 
-  /* 精選磚塊：跟下方內容同寬、圓角；步驟框完整收在磚塊裡，不再被底部切掉 */
-  .tile-grid { max-width: var(--container); margin: 0 auto; padding: 0 var(--space-5); gap: var(--space-5); }
-  .tile-grid .tile { border-radius: 32px; }
-  .tile-shot { border-radius: 24px; margin-bottom: var(--space-8); transform: none; }
+  /* 精選兩張＋今天推薦三個一排（直角磚塊）；步驟框完整收在磚塊裡，不再被底部切掉 */
+  .tile-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tile-grid .tile-pick { grid-column: auto; position: relative; }
+  .tile-pick .tile-eyebrow { position: absolute; top: var(--space-6); left: 0; right: 0; margin: 0; }
+  .tile-grid .tile h2 { font-size: clamp(30px, 2.8vw, 44px); }
+  .tile-grid .tile .pick-shot { display: block; }
+  .tile-shot { flex: 1; width: 100%; max-width: 440px; margin: var(--space-10) 0 var(--space-8); padding: var(--space-5) var(--space-6) var(--space-6); border-radius: 0; transform: none; }
 
-  /* 今天推薦：高度跟著內容走，不留下半部空白 */
-  .tile-grid .tile.tile-pick { min-height: 0; padding-bottom: var(--space-4); }
+  /* 作業類型：卡片自動慢慢滑動（JS 控制），不吸附 */
+  .type-scroll { scroll-snap-type: none; }
+  .type-card { border-radius: 0; }
 
-  /* 作業類型：標題右邊放左右箭頭，滑鼠也能翻卡片 */
-  .type-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-4); margin-bottom: var(--space-6); }
-  .type-row .type-head .row-title { margin-bottom: 0; }
-  .type-nav { display: flex; gap: var(--space-2); }
-  .type-nav .icon-btn { width: 40px; height: 40px; background: var(--color-card); color: var(--color-ink); }
-  .type-nav .icon-btn:hover:not([disabled]) { background: var(--color-fill); }
-  .type-nav .icon-btn[disabled] { opacity: 0.3; }
+  /* 拿掉左上角 Logo，導覽連結維持置中 */
+  .gnav .brand { visibility: hidden; }
 
   /* 詳細頁：拿掉第二條固定標題列與重複的預覽框，只留一欄內容 */
   .subnav { display: none; }
@@ -383,8 +382,8 @@ a.logo-tile:hover { text-decoration: none; }
   .plans-head { align-items: center; }
   .empty p { max-width: 560px; text-wrap: balance; }
 
-  /* 管理後台：跟其他頁一樣置中、圓角，左欄固定在畫面內，帳號卡不再被切掉 */
-  .admin { width: min(100% - 2 * var(--space-5), var(--container) + 200px); margin: var(--space-6) auto var(--space-16); border: 0; border-radius: 28px; overflow: hidden; background: var(--color-card); min-height: calc(100vh - var(--nav-height) - var(--space-12)); }
+  /* 管理後台：跟其他頁一樣置中、左欄固定在畫面內，帳號卡不再被切掉 */
+  .admin { width: min(100% - 2 * var(--space-5), var(--container) + 200px); margin: var(--space-6) auto var(--space-16); border: 0; overflow: hidden; background: var(--color-card); min-height: calc(100vh - var(--nav-height) - var(--space-12)); }
   .admin-nav { background: var(--color-bg-alt); border-right-color: var(--color-line-2); }
 }
 @media (min-width: 1101px) {
