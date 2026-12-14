@@ -3,7 +3,7 @@
 import { firebaseConfig, GEMINI_MODEL, FIREBASE_SDK_VERSION } from "./config.js";
 import { SEED_RESOURCES } from "../data/seed.js";
 import { recommendPrompt, recommendSchema, validateRecommend, organizePrompt, organizeSchema, validateOrganize } from "./ai-core.js";
-import { toMillis } from "./util.js";
+import { toMillis, toast, errorMessage } from "./util.js";
 
 const CDN = (name) => `https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}/firebase-${name}.js`;
 let A, F, AI, app, auth, db, ai;
@@ -29,6 +29,15 @@ function stamped(obj, isNew) {
   const data = { ...clean(obj), updatedAt: F.serverTimestamp() };
   if (isNew) data.createdAt = F.serverTimestamp();
   return data;
+}
+/* 等伺服器確認寫入，但最多等 ms 毫秒：Firestore 的寫入一送出就會留在本機佇列並自動重試，
+ * 有些網路環境（VPN、防毒、公司網路）會讓伺服器的確認回應晚好幾十秒才到，按鈕就會一直轉圈
+ * 超過時間先讓畫面往下走，之後如果真的失敗再跳出提示 */
+async function committed(promise, ms = 8000) {
+  let late = false;
+  const timer = new Promise((resolve) => setTimeout(() => { late = true; resolve("queued"); }, ms));
+  promise.catch((e) => { if (late) toast(`剛才的審核沒有存進資料庫：${errorMessage(e)}，請重新整理再試一次`, { error: true }); });
+  return Promise.race([promise.then(() => "saved"), timer]);
 }
 const userCol = (name) => F.collection(db, "users", requireUser().uid, name);
 
@@ -180,11 +189,15 @@ export const backend = {
       const resRef = F.doc(F.collection(db, "resources"));
       batch.set(resRef, stamped(sub.resource, true));
       batch.update(F.doc(db, "submissions", sub.id), { status: "approved", resourceId: resRef.id, reviewedAt: F.serverTimestamp() });
-      await batch.commit();
+      const status = await committed(batch.commit());
+      const now = Date.now();
+      // 回傳新的官方資源，畫面直接加進清單，不必再向伺服器重讀一次全部資源
+      return { status, resource: { ...clean(sub.resource), id: resRef.id, createdAt: now, updatedAt: now } };
     },
     async reject(sub, reason) {
       requireUser();
-      await F.updateDoc(F.doc(db, "submissions", sub.id), { status: "rejected", rejectReason: reason, reviewedAt: F.serverTimestamp() });
+      const status = await committed(F.updateDoc(F.doc(db, "submissions", sub.id), { status: "rejected", rejectReason: reason, reviewedAt: F.serverTimestamp() }));
+      return { status };
     },
   },
 
