@@ -130,6 +130,7 @@ function drawFeatured() {
         <a class="btn btn-lg btn-primary" href="#/r/${encodeURIComponent(r.id)}" aria-label="進一步了解 ${esc(r.name)}">進一步了解</a>
         ${openLinkHTML(r, "btn btn-lg btn-outline")}
       </div>
+      ${tileArt(r)}
       <ol class="tile-shot" aria-label="${esc(r.name)} 使用步驟">
         ${(r.steps || []).slice(0, 4).map((s, n) => `<li class="shot-row step"><span class="shot-num">${n + 1}</span><span>${esc(s)}</span></li>`).join("")}
       </ol>
@@ -137,6 +138,16 @@ function drawFeatured() {
   }).join("") + `<article class="tile tile-pick" id="todayPick" aria-live="polite"></article>`;
   drawPick(dayPick());
   startSpotlight();
+}
+
+/* 電腦版精選磚塊下半部的大圖（對標 apple.com 的產品圖）：用這個工具所屬類型的情境照片；手機版不顯示 */
+function tileArt(r) {
+  const cat = categoryById(r.category);
+  if (!cat || cat.id === "other") return "";
+  // 今天推薦和上面精選同一類時，同一張照片改取上半部，不要看起來一模一樣
+  const alt = r.id === $("#todayPick")?.dataset.id && state.resources.some((x) => x.featured && x.category === cat.id);
+  const src = new URL(`images/type-${cat.id}.jpg?v=1`, location.href).href;
+  return `<div class="tile-art${alt ? " alt" : ""}" aria-hidden="true"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"></div>`;
 }
 
 /* 精選最後一張「今天推薦」：每天固定推薦一個非精選的 AI 工具，按「換一個」隨機換 */
@@ -160,9 +171,7 @@ function drawPick(r) {
       <a class="btn btn-lg btn-primary" href="#/r/${encodeURIComponent(r.id)}" aria-label="進一步了解 ${esc(r.name)}">進一步了解</a>
       <button type="button" class="btn btn-lg btn-outline" data-repick>換一個</button>
     </div>
-    ${(r.steps || []).length ? `<ol class="tile-shot pick-shot" aria-label="${esc(r.name)} 使用步驟">
-      ${r.steps.slice(0, 4).map((s, n) => `<li class="shot-row"><span class="shot-num">${n + 1}</span><span>${esc(s)}</span></li>`).join("")}
-    </ol>` : ""}`;
+    ${tileArt(r)}`;
   $("[data-repick]", el).onclick = () => {
     const pool = pickPool().filter((x) => x.id !== el.dataset.id);
     if (pool.length) drawPick(pool[Math.floor(Math.random() * pool.length)]);
@@ -184,48 +193,71 @@ function drawTypes() {
   startTypeSlide(el);
 }
 
-/* 電腦版：類型卡片自己慢慢往左滑、頭尾接起來不停循環；滑鼠移上去或鍵盤聚焦時暫停
- * 手機版維持手指左右滑，減少動態效果時也不自動滑 */
+/* 電腦版（對標 apple.com 的輪播）：一次一張大卡置中、左右露出鄰卡，每 4 秒自動切到下一張，最後一張後回到第一張
+ * 下方有小圓點（點了跳到那張）和暫停鍵；滑鼠移上去或鍵盤聚焦時也會暫停
+ * 手機版維持手指左右滑，不建立圓點；減少動態效果時不自動切換 */
 let stopTypeSlide = () => {};
 function startTypeSlide(el) {
   stopTypeSlide();
-  if (!matchMedia("(min-width: 901px)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.querySelector("#typeDots")?.remove();
+  if (!matchMedia("(min-width: 901px)").matches) return;
   const cards = [...el.children];
-  if (!cards.length) return;
-  cards.forEach((c) => {
-    const copy = c.cloneNode(true);
-    copy.setAttribute("aria-hidden", "true");
-    copy.tabIndex = -1;
-    copy.classList.add("type-copy");
-    el.append(copy);
-  });
-  const loop = () => el.children[cards.length].offsetLeft - cards[0].offsetLeft;
-  let pos = el.scrollLeft, paused = false, last = 0, raf = 0;
-  const SPEED = 36; // 每秒移動的像素
-  const tick = (t) => {
-    const dt = last ? Math.min(t - last, 64) : 0;
-    last = t;
-    if (!paused) {
-      pos += (SPEED * dt) / 1000;
-      const w = loop();
-      if (pos >= w) pos -= w;
-      el.scrollLeft = pos;
-    }
-    raf = requestAnimationFrame(tick);
+  if (cards.length < 2) return;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const bar = document.createElement("div");
+  bar.className = "type-dots";
+  bar.id = "typeDots";
+  bar.innerHTML = `<div class="dots" role="group" aria-label="選擇類型卡片">${cards.map((c, i) => `<button type="button" data-dot="${i}" aria-label="第 ${i + 1} 張：${esc(c.querySelector("strong")?.textContent || "")}"></button>`).join("")}</div>
+    <button type="button" class="play" aria-label="暫停輪播" aria-pressed="false"></button>`;
+  el.after(bar);
+  const dots = [...bar.querySelectorAll("[data-dot]")];
+  const playBtn = bar.querySelector(".play");
+  let index = 0, timer = 0, hover = false, stopped = reduce;
+  const leftOf = (c) => c.offsetLeft - (el.clientWidth - c.offsetWidth) / 2;
+  const mark = () => dots.forEach((d, i) => d.setAttribute("aria-current", String(i === index)));
+  const go = (i) => {
+    index = (i + cards.length) % cards.length;
+    el.scrollTo({ left: leftOf(cards[index]), behavior: reduce ? "auto" : "smooth" });
+    mark();
   };
-  const pause = () => { paused = true; };
-  const resume = () => { paused = false; pos = el.scrollLeft; };
-  el.addEventListener("mouseenter", pause);
-  el.addEventListener("mouseleave", resume);
-  el.addEventListener("focusin", pause);
-  el.addEventListener("focusout", resume);
-  raf = requestAnimationFrame(tick);
+  const schedule = () => {
+    clearTimeout(timer);
+    if (!stopped && !hover) timer = setTimeout(() => { go(index + 1); schedule(); }, 4000);
+  };
+  const syncPlay = () => {
+    playBtn.setAttribute("aria-pressed", String(stopped));
+    playBtn.setAttribute("aria-label", stopped ? "播放輪播" : "暫停輪播");
+    playBtn.classList.toggle("paused", stopped);
+  };
+  // 使用者自己用觸控板滑動時，圓點跟著換成最靠近中間的那張
+  let scrollT = 0;
+  const onScroll = () => {
+    clearTimeout(scrollT);
+    scrollT = setTimeout(() => {
+      const mid = el.scrollLeft + el.clientWidth / 2;
+      let best = 0;
+      cards.forEach((c, i) => { if (Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid) < Math.abs(cards[best].offsetLeft + cards[best].offsetWidth / 2 - mid)) best = i; });
+      if (best !== index) { index = best; mark(); }
+    }, 120);
+  };
+  dots.forEach((d) => (d.onclick = () => { go(Number(d.dataset.dot)); schedule(); }));
+  playBtn.onclick = () => { stopped = !stopped; syncPlay(); schedule(); };
+  const enter = () => { hover = true; clearTimeout(timer); };
+  const leave = () => { hover = false; schedule(); };
+  el.addEventListener("mouseenter", enter);
+  el.addEventListener("mouseleave", leave);
+  el.addEventListener("focusin", enter);
+  el.addEventListener("focusout", leave);
+  el.addEventListener("scroll", onScroll, { passive: true });
+  el.scrollLeft = leftOf(cards[0]);
+  mark(); syncPlay(); schedule();
   stopTypeSlide = () => {
-    cancelAnimationFrame(raf);
-    el.removeEventListener("mouseenter", pause);
-    el.removeEventListener("mouseleave", resume);
-    el.removeEventListener("focusin", pause);
-    el.removeEventListener("focusout", resume);
+    clearTimeout(timer); clearTimeout(scrollT);
+    el.removeEventListener("mouseenter", enter);
+    el.removeEventListener("mouseleave", leave);
+    el.removeEventListener("focusin", enter);
+    el.removeEventListener("focusout", leave);
+    el.removeEventListener("scroll", onScroll);
     stopTypeSlide = () => {};
   };
 }
