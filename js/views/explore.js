@@ -24,7 +24,13 @@ export async function render(main) {
     <section class="tile-grid" id="featured" aria-label="本週精選"></section>
 
     <section class="type-row" id="typeRow" aria-labelledby="typeTitle">
-      <h2 class="container row-title" id="typeTitle">依作業類型找 <span>每一類都替你挑好了</span></h2>
+      <div class="container type-head">
+        <h2 class="row-title" id="typeTitle">依作業類型找 <span>每一類都替你挑好了</span></h2>
+        <div class="type-nav">
+          <button type="button" class="icon-btn" data-type-nav="-1" aria-label="上一組類型">${icon("left")}</button>
+          <button type="button" class="icon-btn" data-type-nav="1" aria-label="下一組類型">${icon("right")}</button>
+        </div>
+      </div>
       <div class="type-scroll" id="typeScroll"></div>
     </section>
 
@@ -56,6 +62,18 @@ export async function render(main) {
     drawResults();
   };
   $$("[data-cat]", main).forEach((b) => (b.onclick = () => setCat(b.dataset.cat)));
+  // 電腦版左右箭頭：滑鼠也能翻類型卡片，滑到頭尾時對應的箭頭變灰
+  const typeEl = $("#typeScroll");
+  const syncTypeNav = () => {
+    const max = typeEl.scrollWidth - typeEl.clientWidth - 2;
+    $("[data-type-nav='-1']", main).disabled = typeEl.scrollLeft <= 2;
+    $("[data-type-nav='1']", main).disabled = typeEl.scrollLeft >= max;
+  };
+  $$("[data-type-nav]", main).forEach((b) => (b.onclick = () => {
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    typeEl.scrollBy({ left: Number(b.dataset.typeNav) * typeEl.clientWidth * 0.75, behavior: smooth ? "smooth" : "auto" });
+  }));
+  typeEl.addEventListener("scroll", syncTypeNav, { passive: true });
   $("#typeScroll").addEventListener("click", (e) => {
     const card = e.target.closest("[data-pick]");
     if (card) { setCat(card.dataset.pick); toAll(); }
@@ -83,6 +101,7 @@ export async function render(main) {
       drawLogoWall();
       drawFeatured();
       drawTypes();
+      syncTypeNav();
       drawResults();
     } catch (e) {
       $("#results").innerHTML = errorHTML(e);
