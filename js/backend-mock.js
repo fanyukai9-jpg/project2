@@ -120,12 +120,14 @@ export const backend = {
       const res = await backend.resources.save({ ...sub.resource, id: uid() });
       Object.assign(s, { status: "approved", reviewedAt: Date.now(), resourceId: res.id });
       save();
+      return { status: "saved", resource: clone(db.resources.find((r) => r.id === res.id) || res) };
     },
     async reject(sub, reason) {
       requireUser();
       const s = db.submissions.find((x) => x.id === sub.id);
       Object.assign(s, { status: "rejected", rejectReason: reason, reviewedAt: Date.now() });
       save();
+      return { status: "saved" };
     },
   },
 

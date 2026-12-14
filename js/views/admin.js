@@ -241,15 +241,18 @@ const copyUid = () => copyText(state.user.uid, "已複製 UID");
 /* ---------- 動作 ---------- */
 async function review(sub, action, reason = "") {
   try {
+    let result;
     if (action === "approve") {
-      await api().submissions.approve(sub);
-      Object.assign(sub, { status: "approved", reviewedAt: Date.now() });
-      await loadResources(true); // 新資源的 id 由資料庫產生，重新讀一次官方資源
+      result = await api().submissions.approve(sub);
+      Object.assign(sub, { status: "approved", reviewedAt: Date.now(), resourceId: result.resource.id });
+      // 新資源直接加進畫面上的清單，不再整批重讀（網路慢時重讀會讓按鈕卡在處理中）
+      setResources([result.resource, ...state.resources.filter((r) => r.id !== result.resource.id)]);
     } else {
-      await api().submissions.reject(sub, reason.slice(0, 200));
+      result = await api().submissions.reject(sub, reason.slice(0, 200));
       Object.assign(sub, { status: "rejected", rejectReason: reason.slice(0, 200), reviewedAt: Date.now() });
     }
-    toast(action === "approve" ? `已核准「${sub.resource?.name}」，加入官方庫` : "已退回，送審者會看到原因");
+    const slow = result?.status === "queued" ? "，網路較慢正在同步，先不要關閉網頁" : "";
+    toast((action === "approve" ? `已核准「${sub.resource?.name}」，加入官方庫` : "已退回，送審者會看到原因") + slow);
     view.selected = null;
     draw();
   } catch (e) {
