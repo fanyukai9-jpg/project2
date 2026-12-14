@@ -1,6 +1,6 @@
 /* F1 探索頁（對標 apple.com）：大標題＋工具圖示牆、精選磚塊、依作業類型橫向卡片、所有資源 */
 import { icon } from "../icons.js";
-import { esc, $, $$, debounce, monoHTML, matchesQuery } from "../util.js";
+import { esc, $, $$, debounce, monoHTML, matchesQuery, marquee } from "../util.js";
 import { CATEGORIES, categoryById } from "../catalog.js";
 import { state, loadResources, subscribe } from "../store.js";
 import { openLinkHTML, openTarget } from "../applinks.js";
@@ -130,7 +130,6 @@ function drawFeatured() {
         <a class="btn btn-lg btn-primary" href="#/r/${encodeURIComponent(r.id)}" aria-label="進一步了解 ${esc(r.name)}">進一步了解</a>
         ${openLinkHTML(r, "btn btn-lg btn-outline")}
       </div>
-      ${tileArt(r)}
       <ol class="tile-shot" aria-label="${esc(r.name)} 使用步驟">
         ${(r.steps || []).slice(0, 4).map((s, n) => `<li class="shot-row step"><span class="shot-num">${n + 1}</span><span>${esc(s)}</span></li>`).join("")}
       </ol>
@@ -140,15 +139,6 @@ function drawFeatured() {
   startSpotlight();
 }
 
-/* 電腦版精選磚塊下半部的大圖（對標 apple.com 的產品圖）：用這個工具所屬類型的情境照片；手機版不顯示 */
-function tileArt(r) {
-  const cat = categoryById(r.category);
-  if (!cat || cat.id === "other") return "";
-  // 今天推薦和上面精選同一類時，同一張照片改取上半部，不要看起來一模一樣
-  const alt = r.id === $("#todayPick")?.dataset.id && state.resources.some((x) => x.featured && x.category === cat.id);
-  const src = new URL(`images/type-${cat.id}.jpg?v=1`, location.href).href;
-  return `<div class="tile-art${alt ? " alt" : ""}" aria-hidden="true"><img src="${esc(src)}" alt="" loading="lazy" decoding="async"></div>`;
-}
 
 /* 精選最後一張「今天推薦」：每天固定推薦一個非精選的 AI 工具，按「換一個」隨機換 */
 const pickPool = () => state.resources.filter((r) => r.type === "tool" && !r.featured);
@@ -171,7 +161,9 @@ function drawPick(r) {
       <a class="btn btn-lg btn-primary" href="#/r/${encodeURIComponent(r.id)}" aria-label="進一步了解 ${esc(r.name)}">進一步了解</a>
       <button type="button" class="btn btn-lg btn-outline" data-repick>換一個</button>
     </div>
-    ${tileArt(r)}`;
+`;
+  // 電腦版三個一排時，太長的一句話不換行，改成跑馬燈，三張卡的按鈕才會在同一條線上
+  if (matchMedia("(min-width: 901px)").matches) marquee($(".tile-sub", el));
   $("[data-repick]", el).onclick = () => {
     const pool = pickPool().filter((x) => x.id !== el.dataset.id);
     if (pool.length) drawPick(pool[Math.floor(Math.random() * pool.length)]);
